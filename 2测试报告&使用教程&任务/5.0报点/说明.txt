@@ -1,0 +1,16 @@
+
+
+
+报点数据
+
+
+ff yy=yy
+00 yy=-yy
+xx yy=xx<<8&yy
+
+40fd02e0ed010038 ffff ffff 0000 0000 (前4个数据不要)029801b001520178000800040003000400feff00000100000002000100feff04000000feffb601d901e1013e0122000a	URB_INTERRUPT in
+
+触屏
+5891	6.159763	1.14.1	host	USB	91	40fd02e0ed000038ffffffffffffffffffffffff1a07090a0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff	URB_INTERRUPT in
+不触屏
+40fd02e0ed000038ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff	URB_INTERRUPT in

@@ -1,0 +1,62 @@
+namespace GC_V4._0.UserControls.HID
+{
+    public class WaitSliverHostReply
+    {
+        public static int cycleCount = 10000000;
+        public static void WaitingSliverReply()
+        {
+            int recodeIndex = 0;
+            while (!USBParameter.isSuccessSubSend)
+            {
+                if (RealTimeViewModel.Instance.CTS.Token.IsCancellationRequested)//RealTime需要判别；初始化没有必要
+                {
+                    // 抛出OperationCanceledException来取消任务
+                    RealTimeViewModel.Instance.CTS.Token.ThrowIfCancellationRequested();
+                }
+
+                if (recodeIndex >= cycleCount)
+                {
+                    USBParameter.errorComment = "超时";
+                    USBParameter.isSuccessSend = false;
+                    throw new Exception("等待超时，请检查硬件环境");
+                }
+                if (!USBParameter.isSuccessSend)
+                {
+                    throw new Exception("硬件回复异常，请检查硬件环境");
+                }
+                if (!USBParameter.USBStatus)
+                {
+                    USBParameter.errorComment = "USB 未连接";
+                    USBParameter.isSuccessSend = false;
+                    throw new Exception("USB 通讯异常，请检查USB连接状态");
+                }
+                //GlobalParameters.ManualSleep_us(1);
+                GlobalParameters.DelayUs(0.001); // 10e-9 * 10e7 -> 0.01s
+                
+                recodeIndex++;
+            }
+            USBParameter.isSuccessSubSend = false;
+        }
+         
+
+        public static void InitialSetting()
+        {
+            USBParameter.isSuccessSend = true;
+            USBParameter.isSuccessSubSend = false;
+            USBParameter.errorComment = string.Empty;
+        }
+    }
+    }
+
+public static byte[] StrToHexByte(string hexString)
+        {
+            byte[] returnBytes = new byte[65];
+            string[] str = hexString.Split(',');
+            int length = str.Length;
+            for (int i = 0; i < length; i++)
+            {
+                returnBytes[i + 1] = Convert.ToByte(str[i], 16);
+            }
+
+            return returnBytes;
+        }

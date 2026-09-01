@@ -71,6 +71,7 @@ SET_RESET(1,1);//MIPI RESET 1, LCD RESET 1
 Delay(100);
 
 SSD_LANE(4, 0);
+//Wait_Key();
 
     //Tips:    SSD_LANE([0], [1])
     //        [0]    Lane Select:    1 - 1 Lane
@@ -688,7 +689,7 @@ SSD_SEND(0x10,0x36,0x08);
 SSD_SEND(0x10,0xFF,0x10);
 
 
-Wait_Key();
+//Wait_Key();
 SSD_SEND(0x00,0x11); 
 Delay (200);
 

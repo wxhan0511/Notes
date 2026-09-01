@@ -1,0 +1,1732 @@
+using GC_V4._0.Models.Message;
+using GC_V4._0.Models.VISA;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using GC_V4._0.Models.RealTime;
+using GC_V4._0.Models.VISA.Base;
+using GC_V4._0.Models.VISA.GPIB;
+using System.Windows;
+using Wpf.Ui.Controls;
+using System.Windows.Media;
+using GC_V4._0.UserControls.HID;
+using GC_V4._0.Util;
+using CommunityToolkit.Mvvm.Messaging;
+using System.Text.RegularExpressions;
+using System.Globalization;
+using System.IO;
+using OfficeOpenXml;
+using System.IO.Ports;
+using GC_V4._0.Models.VISA.RS232;
+
+namespace GC_V4._0.Models.Two_in_One.Calibration
+{
+    public class Event
+    {
+        private static Dictionary<USBMessageType, byte[]> MessageProperities = new() { { USBMessageType.SendData, null } };
+
+        public static double Measure_Current_cali = 0;
+        public static double Measure_Voltage_cali = 0;
+        public static async Task GetMeasureCurrent()
+        {
+            var Measure_Current = "###";
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    var gpib = PortHelper.FindAddresses(PortType.Gpib);               
+                    if (gpib.Length < 1)
+                        throw new Exception("未将数字万用表通过GPIB端口连接到主机，请确认是否安装NI驱动");
+                    RealTimeViewModel.Instance.Model.GPIBAddress.Clear();
+                    RealTimeViewModel.Instance.Model.GPIBAddress.Add(gpib[0]);
+                    await Task.Delay(1);
+                    if (RealTimeViewModel.Instance.Model.GPIBAddress.Count < 1)
+                        throw new Exception("未将数字万用表通过GPIB端口连接到主机，请确认是否安装NI驱动");
+                    string MeasureCurrentSetting;
+                    switch ((int)ViewModel.Instance.Calibration.Current_Resolution_Range)
+                    {
+                        case 0:
+                            {
+                                MeasureCurrentSetting = "MEASURE:CURRENT:DC? " ;
+                            }
+                            break;
+                        default:
+                            MeasureCurrentSetting = "MEASURE:CURRENT:DC? " + "10MA,10NA";
+                            break;
+                    }
+                    await Task.Run(async () =>
+                    {
+                        RealTimeViewModel.Instance.Model.PortOperator = new GpibPortOperator(RealTimeViewModel.Instance.Model.GPIBAddress[0]);
+                        GPIBOperation.PortOperator = RealTimeViewModel.Instance.Model.PortOperator;
+                        (bool status, string str) = await GPIBOperation.QueryWriteWithRead("*IDN?");
+                        (bool status2, string str2) = await GPIBOperation.QueryWriteWithRead(MeasureCurrentSetting);
+                        await Task.Delay(1);
+                        if (status2)
+                        {
+
+                            if (double.TryParse(str2, out double number))
+                            {
+                                Measure_Current = number.ToString("F7");
+                                Measure_Current_cali = number;
+                            }
+                            else
+                            {
+                                throw new Exception("转换失败，str2 不是有效的双精度浮点数");
+                            }
+                            Application.Current.Dispatcher.Invoke(() =>
+                            {
+                                ViewModel.Instance.Calibration.CurrentFrom34401A = Measure_Current;
+                            });
+                        }
+                    });
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("电流量测异常", ex.Message, 8, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+                return Measure_Current;
+            });
+        }
+        public static async Task<double?> GetMeasureCurrent_forTest()
+        {
+            try
+            {
+                var gpib = PortHelper.FindAddresses(PortType.Gpib);
+                if (gpib.Length < 1)
+                    throw new Exception("未将数字万用表通过GPIB端口连接到主机，请确认是否安装NI驱动");
+                RealTimeViewModel.Instance.Model.GPIBAddress.Clear();
+                RealTimeViewModel.Instance.Model.GPIBAddress.Add(gpib[0]);
+                await Task.Delay(1);
+                if (RealTimeViewModel.Instance.Model.GPIBAddress.Count < 1)
+                    throw new Exception("未将数字万用表通过GPIB端口连接到主机，请确认是否安装NI驱动");
+                int Current_Range_set = (int)ViewModel.Instance.Calibration.Current_Range / 1000;
+                string MeasureCurrentSetting = "MEASURE:CURRENT:DC? " + Current_Range_set.ToString() + "A,0.001MA";
+
+                RealTimeViewModel.Instance.Model.PortOperator = new GpibPortOperator(RealTimeViewModel.Instance.Model.GPIBAddress[0]);
+                GPIBOperation.PortOperator = RealTimeViewModel.Instance.Model.PortOperator;
+                (bool status, string str) = await GPIBOperation.QueryWriteWithRead("*IDN?");
+                (bool status2, string str2) = await GPIBOperation.QueryWriteWithRead(MeasureCurrentSetting);
+                await Task.Delay(1);
+                if (status2)
+                {
+                    if (double.TryParse(str2, out double number))
+                    {
+                        double Measure_Current_cali = number;
+                        Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            ViewModel.Instance.Calibration.CurrentFrom34401A = number.ToString("F7");
+                        });
+                        return Measure_Current_cali;
+                    }
+                    else
+                    {
+                        throw new Exception("转换失败，str2 不是有效的双精度浮点数");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                ViewModel.Instance.CreatSnackBarCommand("电流量测异常", ex.Message, 8, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                throw;
+            }
+            return null;
+        }
+
+        public static async Task GetMeasureCurrent_forRS232()
+        {
+            var Measure_Current = "###";
+
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    var rs232Ports = PortHelper.FindAddresses(PortType.Rs232);
+                    if (rs232Ports.Length < 1)
+                        throw new Exception("未将数字万用表通过RS232端口连接到主机，请确认连接。");
+
+                    RealTimeViewModel.Instance.Model.RS232Port.Clear();
+                    RealTimeViewModel.Instance.Model.RS232Port.Add(rs232Ports[1]);
+
+                    await Task.Delay(1);
+
+                    if (RealTimeViewModel.Instance.Model.RS232Port.Count < 1)
+                        throw new Exception("未将数字万用表通过RS232端口连接到主机，请确认连接。");
+
+                    string MeasureCurrentSetting;
+                    switch ((int)ViewModel.Instance.Calibration.Current_Resolution_Range)
+                    {
+                        case 0:
+                            MeasureCurrentSetting = "MEASURE:CURRENT:DC? " + "1A,0.001MA";
+                            break;
+                        default:
+                            MeasureCurrentSetting = "MEASURE:CURRENT:DC? " + "10MA,10NA";
+                            break;
+                    }
+
+                    await Task.Run(async () =>
+                    {
+                        //RealTimeViewModel.Instance.Model.PortOperator = new RS232PortOperator(RealTimeViewModel.Instance.Model.RS232Port[0]);
+
+                        RealTimeViewModel.Instance.Model.PortOperator = new RS232PortOperator(RealTimeViewModel.Instance.Model.RS232Port[0]);
+                        RS232Operation.PortOperator = RealTimeViewModel.Instance.Model.PortOperator;
+                       
+
+                        (bool status, string str) = await RS232Operation.QueryWriteWithRead("*IDN?");
+                        (bool status2, string str2) = await RS232Operation.QueryWriteWithRead(MeasureCurrentSetting);
+
+                        await Task.Delay(1);
+
+                        if (status2)
+                        {
+                            if (double.TryParse(str2, out double number))
+                            {
+                                Measure_Current = number.ToString("F7");
+                                Measure_Current_cali = number;
+                            }
+                            else
+                            {
+                                throw new Exception("转换失败，str2 不是有效的双精度浮点数");
+                            }
+
+                            Application.Current.Dispatcher.Invoke(() =>
+                            {
+                                ViewModel.Instance.Calibration.CurrentFrom34401A = Measure_Current;
+                            });
+                        }
+                    });
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("电流量测异常", ex.Message, 8, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    Console.WriteLine(ex.Message);
+                }
+                return Measure_Current;
+            });
+        }
+
+        //public static async Task MeasureAndSaveToExcel()
+        //{
+        //    var allMeasurements = new List<Tuple<CH_EPower, Current_Switch, double, double>>();
+
+        //    foreach (var power in Enum.GetValues(typeof(CH_EPower)).Cast<CH_EPower>())
+        //    {
+        //        CalibrationData_Before[power] = new Dictionary<Current_Switch, List<double[]>>();
+        //        foreach (var currentSwitch in Enum.GetValues(typeof(Current_Switch)).Cast<Current_Switch>())
+        //        {
+        //            CalibrationData_Before[power][currentSwitch] = new List<double[]>();
+        //        }
+        //    }
+
+        //    foreach (var power in Enum.GetValues(typeof(CH_EPower)).Cast<CH_EPower>())
+        //    {
+
+        //        if (power == CH_EPower.LED)
+        //        {
+        //            continue;
+        //        }
+
+        //        int currentIteration = Array.IndexOf(Enum.GetValues(typeof(CH_EPower)), power);
+        //        await SetAutoCaliRst_forAuto();
+        //        GlobalParameters.ManualSleep_us(500000);
+        //        for (int i = 0; i <= currentIteration; i++)
+        //        {
+        //            await SwitchVoltageGear_forAuto();
+        //            GlobalParameters.ManualSleep_us(500000);
+        //        }
+
+        //        foreach (var currentSwitch in Enum.GetValues(typeof(Current_Switch)).Cast<Current_Switch>())
+        //        {
+        //            for (int i = 0; i < 4; i++)
+        //            {
+        //                double[] measureBefore = new double[2];
+        //                //SwitchCurrentGear();
+
+        //                await SwitchCurrentGear_forAuto();
+        //                GlobalParameters.ManualSleep_us(500000);
+
+        //                var currentValue = await GetMeasureCurrent_forTest();
+        //                measureBefore[0] = (double)currentValue;
+
+        //                await GetSinglePowerCurrentFromSample_forAuto(power, currentSwitch, ViewModel.Instance.VoltageModel.CH_Enable_Cali);
+        //                Match match = Regex.Match(ViewModel.Instance.Calibration.CurrentFromSample, @"(\d+\.?\d*)");
+        //                //GlobalParameters.ManualSleep_us(2000000);
+        //                double temp3 = Double.Parse(match.Value);
+        //                measureBefore[1] = Math.Abs(temp3);
+
+        //                allMeasurements.Add(Tuple.Create(power, currentSwitch, measureBefore[0], measureBefore[1]));
+        //            }
+        //        }
+        //    }
+        //    // Save results to Excel
+        //    var excelFile = new FileInfo("C:\\Users\\A0003844\\Desktop\\MeasurementResults.xlsx");
+        //    using (var package = new ExcelPackage(excelFile))
+        //    {
+        //        var worksheet = package.Workbook.Worksheets.Add("Measurement Results");
+
+        //        worksheet.Cells[1, 1].Value = "Power";
+        //        worksheet.Cells[1, 2].Value = "Current Switch";
+        //        worksheet.Cells[1, 3].Value = "Measured Current (A)";
+        //        worksheet.Cells[1, 4].Value = "Sample Current (A)";
+
+        //        for (int i = 0; i < allMeasurements.Count; i++)
+        //        {
+        //            var measurement = allMeasurements[i];
+        //            worksheet.Cells[i + 2, 1].Value = measurement.Item1.ToString();
+        //            worksheet.Cells[i + 2, 2].Value = measurement.Item2.ToString();
+        //            worksheet.Cells[i + 2, 3].Value = measurement.Item3;
+        //            worksheet.Cells[i + 2, 4].Value = measurement.Item4;
+        //        }
+
+        //        worksheet.Cells[worksheet.Dimension.Address].AutoFitColumns();
+
+        //        package.Save();
+        //    }
+        //}
+        public static async Task GetMeasureVoltage()
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    var gpib = PortHelper.FindAddresses(PortType.Gpib);
+                    if (gpib.Length < 1)
+                        throw new Exception("未将数字万用表通过GPIB端口连接到主机，请确认是否安装NI驱动");
+                    RealTimeViewModel.Instance.Model.GPIBAddress.Clear();
+                    RealTimeViewModel.Instance.Model.GPIBAddress.Add(gpib[0]);
+                    await Task.Delay(1);
+                    if (RealTimeViewModel.Instance.Model.GPIBAddress.Count < 1)
+                        throw new Exception("未将数字万用表通过GPIB端口连接到主机，请确认是否安装NI驱动");
+
+                    int Voltage_Range_set = (int)ViewModel.Instance.Calibration.Voltage_Range / 1000;
+                    string MeasureVoltageSetting = "MEASURE:VOLTAGE:DC? " + Voltage_Range_set.ToString() + "V,0.1MV";
+                    await Task.Run(async () =>
+                    {
+                        RealTimeViewModel.Instance.Model.PortOperator = new GpibPortOperator(RealTimeViewModel.Instance.Model.GPIBAddress[0]);
+                        GPIBOperation.PortOperator = RealTimeViewModel.Instance.Model.PortOperator;
+                        (bool status, string str) = await GPIBOperation.QueryWriteWithRead("*IDN?");
+                        (bool status2, string str2) = await GPIBOperation.QueryWriteWithRead(MeasureVoltageSetting);
+                        await Task.Delay(1);
+                        if (status2)
+                        {
+                            var Measure_Voltage = "###";
+                            if (double.TryParse(str2, out double number))
+                            {
+
+                                Measure_Voltage = number.ToString("F7");
+                                Measure_Voltage_cali = number;
+                            }
+                            else
+                            {
+                                throw new Exception("转换失败，str2 不是有效的双精度浮点数");
+                            }
+                            Application.Current.Dispatcher.Invoke(() =>
+                            {
+                                ViewModel.Instance.Calibration.VoltageFrom34401A = Measure_Voltage;
+                            });
+                        }
+                    });
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("电压量测异常", ex.Message, 8, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+        }
+        public static async Task<double?> GetMeasureVoltage_forAuto()
+        {
+
+            try
+            {
+                var gpib = PortHelper.FindAddresses(PortType.Gpib);
+                if (gpib.Length < 1)
+                    throw new Exception("未将数字万用表通过GPIB端口连接到主机，请确认是否安装NI驱动");
+                RealTimeViewModel.Instance.Model.GPIBAddress.Clear();
+                RealTimeViewModel.Instance.Model.GPIBAddress.Add(gpib[0]);
+                await Task.Delay(1);
+                if (RealTimeViewModel.Instance.Model.GPIBAddress.Count < 1)
+                    throw new Exception("未将数字万用表通过GPIB端口连接到主机，请确认是否安装NI驱动");
+
+                int Voltage_Range_set = (int)ViewModel.Instance.Calibration.Voltage_Range / 1000;
+                string MeasureVoltageSetting = "MEASURE:VOLTAGE:DC? " + Voltage_Range_set.ToString() + "V,0.1MV";
+
+                RealTimeViewModel.Instance.Model.PortOperator = new GpibPortOperator(RealTimeViewModel.Instance.Model.GPIBAddress[0]);
+                GPIBOperation.PortOperator = RealTimeViewModel.Instance.Model.PortOperator;
+                (bool status, string str) = await GPIBOperation.QueryWriteWithRead("*IDN?");
+                (bool status2, string str2) = await GPIBOperation.QueryWriteWithRead(MeasureVoltageSetting);
+                await Task.Delay(1);
+                if (status2)
+                {
+                    if (double.TryParse(str2, out double number))
+                    {
+                        double Measure_Voltage_cali = number;
+                        Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            ViewModel.Instance.Calibration.VoltageFrom34401A = number.ToString("F7");
+                        });
+                        return Measure_Voltage_cali;
+                    }
+                    else
+                    {
+                        throw new Exception("转换失败，str2 不是有效的双精度浮点数");
+                    }
+
+                }
+            }
+            catch (Exception ex)
+            {
+                ViewModel.Instance.CreatSnackBarCommand("电压量测异常", ex.Message, 8, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                throw;
+            }
+            return Measure_Voltage_cali;
+        }
+        private static Dictionary<CH_EPower, Dictionary<Current_Switch, List<double[]>>> CalibrationData_Before = new();
+        public static List<RegressionResult> RegressionResults = new List<RegressionResult>();
+        public class RegressionResult
+        {
+            public CH_EPower Power { get; set; }
+            public Current_Switch CurrentSwitch { get; set; }
+            public double K { get; set; }
+            public double B { get; set; }
+        }
+        public static async Task<bool> GetAutoCalibrationForCurrent()
+        {
+            try
+            {
+                await Task.Run(async () =>
+            {
+                try
+                {
+
+                    WaitSliverHostReply.InitialSetting();
+                    await SET_POWER("31,00,00,01,3F");
+
+                    await Set_PowerVoltage_forAuto(555);
+                    await ExcuteSetSingalVoltageCommand("5500", CH_EPower.VDD);
+
+                   
+                    await Cali_Enable("F2,30,03,00");
+
+                    CalibrationData_Before.Clear();
+                    RegressionResults.Clear();
+                    ViewModel.Instance.Calibration.LogCalibration = "";
+
+                    try
+                    {
+                        await GetMeasureCurrent();
+                    }
+                    catch (Exception ex) when (ex.Message.Contains("设备未响应") || ex.Message.Contains("未将数字万用表通过GPIB端口连接到主机"))
+                    {
+                        ViewModel.Instance.CreatSnackBarCommand("设备断开连接", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                        throw;
+                    }
+
+                    double[] measureAfter = new double[2];
+                    foreach (var power in Enum.GetValues(typeof(CH_EPower)).Cast<CH_EPower>())
+                    {
+                        CalibrationData_Before[power] = new Dictionary<Current_Switch, List<double[]>>();
+                        foreach (var currentSwitch in Enum.GetValues(typeof(Current_Switch)).Cast<Current_Switch>())
+                        {
+                            CalibrationData_Before[power][currentSwitch] = new List<double[]>();
+                        }
+                    }
+
+                    await SetAutoCaliRst_forAuto();
+                    await SetAutoCalilnit_forAuto();
+                    foreach (var power in Enum.GetValues(typeof(CH_EPower)).Cast<CH_EPower>())
+                    {
+
+                        if (power == CH_EPower.LED)
+                        {
+                            continue;
+                        }
+
+                        int currentIteration = Array.IndexOf(Enum.GetValues(typeof(CH_EPower)), power);
+                        await SetAutoCaliRst_forAuto();
+                        GlobalParameters.ManualSleep_us(500000);
+                        for (int i = 0; i <= currentIteration; i++)
+                        {
+                            await SwitchVoltageGear_forAuto();
+                            GlobalParameters.ManualSleep_us(500000);
+                        }
+
+                        foreach (var currentSwitch in Enum.GetValues(typeof(Current_Switch)).Cast<Current_Switch>())
+                        {
+                            for (int i = 0; i < 4; i++)
+                            {
+                                double[] measureBefore = new double[2];
+
+                                await SwitchCurrentGear_forAuto();
+                                GlobalParameters.ManualSleep_us(500000);
+
+                                if (currentSwitch == Current_Switch.mA)
+                                    ViewModel.Instance.Calibration.Current_Resolution_Range = Current_Resolution.mA;
+                                else
+                                    ViewModel.Instance.Calibration.Current_Resolution_Range = Current_Resolution.uA;
+
+                                try
+                                {
+                                    await GetMeasureCurrent();
+                                    //await Task.Delay(400000);
+                                    //await GetMeasureCurrent();
+                                }
+                                catch (Exception ex) when (ex.Message.Contains("设备未响应") || ex.Message.Contains("未将数字万用表通过GPIB端口连接到主机"))
+                                {
+                                    ViewModel.Instance.CreatSnackBarCommand("设备断开连接", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                                    throw;
+                                }
+                                double Measure_Current_cali_temp = 0;
+                                switch (currentSwitch)
+                                {
+                                    case Current_Switch.mA:
+                                        Measure_Current_cali_temp = Measure_Current_cali * 1000;
+                                        break;
+                                    case Current_Switch.uA:
+                                        Measure_Current_cali_temp = Measure_Current_cali * 1000000;
+                                        break;
+                                    default:
+                                        break;
+                                }
+                                measureBefore[0] = Math.Abs(Measure_Current_cali_temp);
+                                try
+                                {
+                                    await GetSinglePowerCurrent(power, currentSwitch, Enable_Cali.OFF);
+                                }
+                                catch (Exception)
+                                {
+                                    throw;
+                                }
+                                //GlobalParameters.ManualSleep_us(1500000);
+                                Match match = Regex.Match(ViewModel.Instance.Calibration.CurrentFromSample, @"(\d+\.?\d*)");
+                                //GlobalParameters.ManualSleep_us(2000000);
+                                double temp3 = Double.Parse(match.Value);
+                                measureBefore[1] = Math.Abs(temp3);
+                                CalibrationData_Before[power][currentSwitch].Add(measureBefore);
+
+                                //Application.Current.Dispatcher.Invoke(() =>
+                                //{
+                                //    ViewModel.Instance.Calibration.LogCalibration += $"For Power: {power}, Switch: {currentSwitch}, y: { measureBefore[0]}, x: { measureBefore[1]}" + "\r\n";
+                                //});
+                            }
+                            var measurements = CalibrationData_Before[power][currentSwitch];
+                            if (measurements.Count >= 2)
+                            {
+                                var (K, b) = CalculateLinearRegressionforCurrent(measurements);
+                                var newResult = new RegressionResult
+                                {
+                                    Power = power,
+                                    CurrentSwitch = currentSwitch,
+                                    K = K,
+                                    B = b
+                                };
+
+                                RegressionResults.Add(newResult);
+
+                                CH_Current chCurrent;
+                                switch (newResult.CurrentSwitch)
+                                {
+                                    case Current_Switch.mA:
+                                        chCurrent = CH_Current.ARG_Current_MA_Small;
+                                        newResult.B *= 1000; 
+                                        break;
+                                    case Current_Switch.uA:
+                                        chCurrent = CH_Current.ARG_Current_uA;
+                                        break;
+                                    default:
+                                        throw new ArgumentOutOfRangeException("Unsupported current switch type");
+                                }
+
+                                await SendCalibrationData(chCurrent, newResult.Power, newResult.K, newResult.B);
+                                ViewModel.Instance.CurrentModel.IsRadioButtonCheckedCurrent = true;
+                                //Application.Current.Dispatcher.Invoke(() =>
+                                //{
+                                //    ViewModel.Instance.Calibration.LogCalibration += $"For Power: {power}, Switch: {currentSwitch}, K: {K}, b: {b}" + "\r\n";
+                                //});
+                                await GETCalibrationData(chCurrent, newResult.Power);
+
+                                if (ViewModel.Instance.Calibration.CalibrationParametersK != Math.Round(newResult.K, 8) && ViewModel.Instance.Calibration.CalibrationParametersB != Math.Round(newResult.B, 8))
+                                {
+                                    Application.Current.Dispatcher.Invoke(() =>
+                                    {
+                                        ViewModel.Instance.Calibration.LogCalibration += $"For Power: {newResult.Power}, Switch: {currentSwitch}, K: {newResult.K}, b: {newResult.B},--{power}校准参数写入失败" + "\r\n";
+                                    });
+                                    throw new Exception($"电流校准失败: {newResult.Power}, Switch: {currentSwitch}, K: {newResult.K}, b: {newResult.B}");
+                                }
+                                else
+                                {
+                                    Application.Current.Dispatcher.Invoke(() =>
+                                    {
+                                        ViewModel.Instance.Calibration.LogCalibration += $"For Power: {newResult.Power}, Switch: {currentSwitch}, K: {newResult.K}, b: {newResult.B},--{power}校准参数写入成功" + "\r\n";
+                                    });
+                                }
+                            }
+
+                        }
+                    }
+                    await Cali_Enable("F2,30,02,01");
+                    await Cali_Enable("F2,30,03,8F");
+
+                    //ViewModel.Instance.CreatSnackBarCommand("电流校准参数更新完成", "", 10, ControlAppearance.Success, SymbolRegular.CheckmarkCircle48, Colors.White);
+                } 
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("电流校准参数更新失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+                return true;
+            }
+            catch (Exception ex)
+            {
+                ViewModel.Instance.CreatSnackBarCommand("电流校准参数更新失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                return false;
+            }
+        }
+        public static async void SetAutoCalilnit()
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    await Task.Delay(1);
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(Code.TwoinOne.AutoCalilnit(Code.ProtocolType.AutoBoard));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+
+                    ViewModel.Instance.CreatSnackBarCommand("参数初始化成功", "初始化参数操作已完成。", 10, ControlAppearance.Success, SymbolRegular.CheckmarkCircle48, Colors.White);
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("参数初始化失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                }
+            });
+        }
+        public static async Task SetAutoCalilnit_forAuto()
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    await Task.Delay(1);
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(Code.TwoinOne.AutoCalilnit(Code.ProtocolType.AutoBoard));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("参数初始化失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+        }
+        public static async void SetAutoCaliRst()
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    await Task.Delay(1);
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(Code.TwoinOne.AutoCaliRst(Code.ProtocolType.AutoBoard));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+
+                    ViewModel.Instance.CreatSnackBarCommand("复位成功", "自动校准复位操作已完成。", 10, ControlAppearance.Success, SymbolRegular.CheckmarkCircle48, Colors.White);
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("复位失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                }
+            });
+        }
+        public static async Task SetAutoCaliRst_forAuto()
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    await Task.Delay(1);
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(Code.TwoinOne.AutoCaliRst(Code.ProtocolType.AutoBoard));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("复位失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+        }
+        public static async void SwitchVoltageGear()
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(Code.TwoinOne.AutoCaliChangeVolGear(Code.ProtocolType.AutoBoard));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+
+                    ViewModel.Instance.CreatSnackBarCommand("电压档位切换成功", "", 10, ControlAppearance.Success, SymbolRegular.CheckmarkCircle48, Colors.White);
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("电压档位切换失败", "", 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                }
+            });
+        }
+        public static async Task SwitchVoltageGear_forAuto()
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(Code.TwoinOne.AutoCaliChangeVolGear(Code.ProtocolType.AutoBoard));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("电压档位切换失败", "", 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+        }
+        public static async void SwitchCurrentGear()
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(Code.TwoinOne.AutoCaliChangeCurGear(Code.ProtocolType.AutoBoard));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+
+                    ViewModel.Instance.CreatSnackBarCommand("电流档位切换成功", "", 10, ControlAppearance.Success, SymbolRegular.CheckmarkCircle48, Colors.White);
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("电流档位切换失败", "", 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                }
+            });
+        }
+        public static async Task SwitchCurrentGear_forAuto()
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(Code.TwoinOne.AutoCaliChangeCurGear(Code.ProtocolType.AutoBoard));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("电流档位切换失败", "", 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+        }
+        public static async Task Set_PowerVoltage_forAuto(int i)
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    string temp;
+                    //发送Code
+                    temp = $"{(byte)32:X2},04,{DecimalToHexWithSpacing(3300)},{DecimalToHexWithSpacing(3300)},{DecimalToHexWithSpacing(5500)},{DecimalToHexWithSpacing(5500)},{DecimalToHexWithSpacing(5500)},{DecimalToHexWithSpacing(5500)},FF,{DecimalToHexWithSpacing(25)},{DecimalToHexWithSpacing(20)}";
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(temp);
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("配置输出电压失败", ex.Message, 50, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+        }
+        public static async void GetSinglePowerCurrentFromSample()
+        {
+            try
+            {
+                //await MeasureAndSaveToExcel();
+                int temp1 = (int)ViewModel.Instance.CurrentModel.CH_ECurrent;
+                CH_EPower powerChannel = (CH_EPower)temp1;
+                int temp2 = (int)ViewModel.Instance.Calibration.Current_Resolution_Range;
+                Current_Switch current_Switch = (Current_Switch)temp2;
+
+                await GetSinglePowerCurrent(powerChannel, current_Switch, ViewModel.Instance.VoltageModel.CH_Enable_Cali);
+
+                ViewModel.Instance.CreatSnackBarCommand("对比结果测量完成", string.Empty, 3, ControlAppearance.Success, SymbolRegular.CheckmarkCircle48, Colors.White);
+            }
+            catch (Exception ex) { ViewModel.Instance.CreatSnackBarCommand("测量失败", string.Empty, 3, ControlAppearance.Success, SymbolRegular.CheckmarkCircle48, Colors.White); }
+        }
+        public static async Task GetSinglePowerCurrentFromSample_forAuto(CH_EPower cH_EPower, Current_Switch current_Switch,Enable_Cali enable_Cali)
+        {
+            try
+            {
+                await GetSinglePowerCurrent(cH_EPower, current_Switch, enable_Cali);
+            }
+            catch (Exception ex)
+            {
+                ViewModel.Instance.CreatSnackBarCommand("获取采样版数据失败", ex.Message, 50, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                throw;
+            }
+        }
+        public static async Task Cali_Enable(string Cali_Enable)
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(Cali_Enable);
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("开启校准参数失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                }
+            });
+        }
+        public static async Task GetSinglePowerCurrent(CH_EPower ch, Current_Switch current_Switch, Enable_Cali enable_Cali)
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(GET_SIGNALPOWERCURRENT(ch, current_Switch, enable_Cali));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+
+                    WaitSliverHostReply.WaitingSliverReply();
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("获取单路电源电流失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+        }
+        private static string DecimalToHexWithSpacing(int decimalNum)
+        {
+            string hex = decimalNum.ToString("X4");
+            string spacedHex = string.Join(",", Enumerable.Range(0, hex.Length / 2)
+                .Select(i => hex.Substring(i * 2, 2)));
+
+            return spacedHex;
+        }
+        public static string SET_BIASVOLTAGE(CH_Current cH_Current, CH_EPower ch, double slope, double Intercept)
+        {
+            byte[] voltageBytes_K = BitConverter.GetBytes(slope);
+            string[] byteArray_K = voltageBytes_K.Select(b => b.ToString("X2")).ToArray();
+
+            byte[] voltageBytes_B = BitConverter.GetBytes(Intercept);
+            string[] byteArray_B = voltageBytes_B.Select(b => b.ToString("X2")).ToArray();
+
+            return $"{(byte)242:X2},30,00,{(int)cH_Current:X2},{(int)ch:X2},{string.Join(",", byteArray_K)},{string.Join(",", byteArray_B)}";
+        }
+        private static async Task SendCalibrationData(CH_Current cH_Current, CH_EPower ch, double K, double B)
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(SET_BIASVOLTAGE(cH_Current, ch, K, B));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+                }
+
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("发送校准参数失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                }
+            });
+        }
+        public static string GET_BIASVOLTAGE(CH_Current cH_Current, CH_EPower ch)
+        {
+            if (ViewModel.Instance.CurrentModel.IsRadioButtonCheckedVoltage == true)
+                return $"{(byte)242:X2},30,01,{(int)0:X2},{(int)ch:X2}";
+            if (ViewModel.Instance.CurrentModel.IsRadioButtonCheckedCurrent == true)
+                return $"{(byte)242:X2},30,01,{(int)cH_Current:X2},{(int)ch:X2}";
+            return "0";
+        }
+        public static async void GettingCalibrationParameters()
+        {
+            try
+            {
+                int temp1 = (int)ViewModel.Instance.CurrentModel.CH_ECurrent;
+                CH_EPower powerChannel = (CH_EPower)temp1;
+                int temp2 = (int)ViewModel.Instance.Calibration.Current_Resolution_Range;
+                CH_Current cH_Current;
+                if (temp2 == 1)
+                    cH_Current = CH_Current.ARG_Current_uA;
+                else
+                    cH_Current = CH_Current.ARG_Current_MA_Small;
+
+                await GETCalibrationData(cH_Current, powerChannel);
+
+                ViewModel.Instance.CreatSnackBarCommand("校准参数读取完成", string.Empty, 3, ControlAppearance.Success, SymbolRegular.CheckmarkCircle48, Colors.White);
+            }
+            catch (Exception ex)
+            {
+                ViewModel.Instance.CreatSnackBarCommand("发校准参数读取失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+            }
+        }
+        private static async Task GETCalibrationData(CH_Current cH_Current, CH_EPower ch)
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting(); 
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(GET_BIASVOLTAGE(cH_Current, ch));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("获取校准参数失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+        }
+
+        public static (CH_Current Current, CH_EPower Power, double Slope, double Intercept) ParseBiasVoltageString(string command)
+        {
+
+            var parts = command.Split(',');
+
+            int currentChannelValue = int.Parse(parts[3], NumberStyles.HexNumber);
+            int ePowerValue = int.Parse(parts[4], NumberStyles.HexNumber);
+
+            byte[] slopeBytes = parts.Skip(5).Take(8)
+                                    .Select(b => byte.Parse(b, NumberStyles.HexNumber))
+                                    .ToArray();
+            byte[] interceptBytes = parts.Skip(13).Take(8)
+                                      .Select(b => byte.Parse(b, NumberStyles.HexNumber))
+                                      .ToArray();
+
+            //Array.Reverse(slopeBytes);
+            //Array.Reverse(interceptBytes);
+
+            double slope = BitConverter.ToDouble(slopeBytes, 0);
+            double intercept = BitConverter.ToDouble(interceptBytes, 0);
+
+            slope = Math.Round(slope, 6);
+            intercept = Math.Round(intercept, 6);
+
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                ViewModel.Instance.Calibration.LogCalibration += $"斜率{slope}，截距{intercept}" + "\r\n";
+            });
+
+            return ((CH_Current)currentChannelValue, (CH_EPower)ePowerValue, slope, intercept);
+        }
+
+        public static string GET_SIGNALPOWERCURRENT(CH_EPower ch, Current_Switch current_Switch, Enable_Cali enable_Cali)
+        {
+            return $"{(byte)242:X2},20,04,{(int)ch:X2},{(int)current_Switch:X2},{(int)enable_Cali:X2}";
+        }
+
+        public static (double K, double b) CalculateLinearRegression(List<double[]> measurements)
+        {
+            double sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+            int n = measurements.Count;
+
+            foreach (var measurement in measurements)
+            {
+                double x = measurement[1];
+                double y = measurement[0];
+                sumX += x;
+                sumY += y;
+                sumXY += x * y;
+                sumX2 += x * x;
+            }
+
+            double K = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+            double b = (sumY * sumX2 - sumXY * sumX) / (n * sumX2 - sumX * sumX);
+
+            return (K, b);
+        }
+
+        public static (double K, double b) CalculateLinearRegressionWithThreePoint(List<double[]> measurements)
+        {
+            //double sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+            //int n = Math.Min(measurements.Count, 3); 
+
+            //for (int i = 0; i < n; i++)
+            //{
+            //    var measurement = measurements[i];
+            //    double x = measurement[1];
+            //    double y = measurement[0];
+            //    sumX += x;
+            //    sumY += y;
+            //    sumXY += x * y;
+            //    sumX2 += x * x;
+            //}
+
+            double K = 1;
+            double b = 0;
+
+            return (K, b);
+        }
+
+        public static (double K, double b) CalculateLinearRegressionforCurrent(List<double[]> measurements)
+        {
+            if (measurements.Count < 4)
+            {
+                throw new ArgumentException("At least 4 measurements are required.");
+            }
+
+            double sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+            int n = 3; 
+
+            for (int i = 0; i < 3; i++)
+            {
+                double x = measurements[i][1];
+                double y = measurements[i][0];
+                sumX += x;
+                sumY += y;
+                sumXY += x * y;
+                sumX2 += x * x;
+            }
+
+            double K = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+
+
+            double x4 = measurements[3][1];
+            double y4 = measurements[3][0];
+            double b = y4 - K * x4;
+
+            return (K, b);
+        }
+
+
+        public enum CH_EPower
+        {
+            VSN,
+            VSP,
+            VCC,
+            IOVCC,
+            VDD,
+            LED
+        }
+        public enum Current_Switch
+        {
+            mA,
+            uA
+        }
+        //public enum Enable_Cali
+        //{
+        //    OFF,
+        //    ON
+        //}
+        public enum CH_Current
+        {
+            ARG_VOL,
+            ARG_VOL_Single_Small,
+            ARG_VOL_Single_Big,
+            ARG_Current_uA,
+            ARG_Current_MA_Small,
+            ARG_Current_MA_Big,
+            ARG_RES,
+            ARG_DIO,
+        }
+        /////////////////////////////电压校准////////////////////////////////////
+        private static Dictionary<CH_EPower, List<double[]>> CalibrationDataForVolatage = new();
+        public static List<RegressionResult> RegressionResultsForVolatage = new List<RegressionResult>();
+        public static async Task<bool> AutoCalibrationForVoltage()
+        {
+            try
+            {
+                await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    
+                    await Cali_Enable("F2,30,03,00");
+
+                    CalibrationDataForVolatage.Clear();
+                    RegressionResultsForVolatage.Clear();
+                    //ViewModel.Instance.Calibration.LogCalibration = "";
+
+                    string IOVCC_VCC_string = "1300,1950,2600,3250";
+                    string[] IOVCC_VCC_array = IOVCC_VCC_string.Split(',');
+                    string VsnVspVsd_string = "1500,2600,3600,5300";
+                    string[] VsnVspVsd_array = VsnVspVsd_string.Split(',');
+
+                    try
+                    {
+                        await GetMeasureVoltage();
+                    }
+                    catch (Exception ex) when (ex.Message.Contains("设备未响应") || ex.Message.Contains("未将数字万用表通过GPIB端口连接到主机"))
+                    {
+                        ViewModel.Instance.CreatSnackBarCommand("设备断开连接", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                        throw;
+                    }
+                    double[] measureAfter = new double[2];
+
+                    await SetAutoCaliRst_forAuto();
+                    await SetAutoCalilnit_forAuto();
+
+                    foreach (var power in Enum.GetValues(typeof(CH_EPower)).Cast<CH_EPower>())
+                    {
+                        CalibrationDataForVolatage[power] = new List<double[]>();
+                    }
+
+                    foreach (var power in Enum.GetValues(typeof(CH_EPower)).Cast<CH_EPower>())
+                    {
+
+                        if (power == CH_EPower.LED)
+                        {
+                            continue;
+                        }
+
+                        await SwitchVoltageGear_forAuto();
+                        GlobalParameters.ManualSleep_us(500000);
+
+                        for (int i = 0; i < 4; i++)
+                        {
+                            double[] measureBefore = new double[2];
+
+                            if (power == CH_EPower.IOVCC || power == CH_EPower.VCC)
+                                await ExcuteSetSingalVoltageCommand(IOVCC_VCC_array[i], power);
+                            else
+                                await ExcuteSetSingalVoltageCommand(VsnVspVsd_array[i], power);
+                            GlobalParameters.ManualSleep_us(800000);
+                            try
+                            {
+                                await GetMeasureVoltage();
+                            }
+                            catch (Exception ex) when (ex.Message.Contains("设备未响应") || ex.Message.Contains("未将数字万用表通过GPIB端口连接到主机"))
+                            {
+                                ViewModel.Instance.CreatSnackBarCommand("设备断开连接", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                                throw;
+                            }
+                            measureBefore[0] = Math.Abs(Measure_Voltage_cali);
+
+                            await GetSinglePowerVoltage(power, Enable_Cali.OFF);
+
+                            Match match = Regex.Match(ViewModel.Instance.VoltageModel.SignalVoltage, @"(\d+\.?\d*)");
+
+                            double temp3 = Double.Parse(match.Value);
+                            measureBefore[1] = Math.Abs(temp3);
+                            CalibrationDataForVolatage[power].Add(measureBefore);
+
+                        }
+                        var measurements = CalibrationDataForVolatage[power];
+                        if (measurements.Count >= 2)
+                        {
+                            var (K, b) = CalculateLinearRegression(measurements);
+                            var newResult = new RegressionResult
+                            {
+                                Power = power,
+                                K = K,
+                                B = b
+                            };
+
+                            RegressionResultsForVolatage.Add(newResult);
+
+                            await SendCalibrationData_forVoltage(power, newResult.K, newResult.B);
+                            ViewModel.Instance.CurrentModel.IsRadioButtonCheckedVoltage = true;
+                            await GETCalibrationData(CH_Current.ARG_VOL, newResult.Power);
+
+                            if (ViewModel.Instance.Calibration.CalibrationParametersK != Math.Round(newResult.K, 8) && ViewModel.Instance.Calibration.CalibrationParametersB != Math.Round(newResult.B, 8))
+                            {
+                                Application.Current.Dispatcher.Invoke(() =>
+                                {
+                                    ViewModel.Instance.Calibration.LogCalibration += $"For Power: {power}, K: {K}, b: {b},校准参数写入失败" + "\r\n";
+                                });
+                                throw new Exception($"电压校准失败: {power}, K: {K}, b: {b}");
+                            }
+                            else
+                            {
+                                Application.Current.Dispatcher.Invoke(() =>
+                                {
+                                    ViewModel.Instance.Calibration.LogCalibration += $"电压:For Power:  {power}, K: {K}, b: {b},校准参数写入成功" + "\r\n";
+                                });
+                            }
+                        }
+                    }
+                    await Cali_Enable("F2,30,02,01");
+                    await Cali_Enable("F2,30,03,8F");
+
+                    //ViewModel.Instance.CreatSnackBarCommand("电压校准参数更新完成", "", 10, ControlAppearance.Success, SymbolRegular.CheckmarkCircle48, Colors.White);
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("校准参数(电压)更新失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+                return true;
+            }
+            catch (Exception ex)
+            {
+                ViewModel.Instance.CreatSnackBarCommand("电压校准参数更新失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                return false;
+            }
+        }
+
+        public static async Task SendCalibrationData_forVoltage(CH_EPower ch,double slope, double Intercept)
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+
+                    byte[] voltageBytes_K = BitConverter.GetBytes(slope);
+                    string[] byteArray_K = voltageBytes_K.Select(b => b.ToString("X2")).ToArray();
+
+                    byte[] voltageBytes_B = BitConverter.GetBytes(Intercept);
+                    string[] byteArray_B = voltageBytes_B.Select(b => b.ToString("X2")).ToArray();
+
+                    string temp = $"{(byte)242:X2},30,00,00,{(int)ch:X2},{string.Join(",", byteArray_K)},{string.Join(",", byteArray_B)}";
+
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(temp);
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("发送校准参数失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                }
+            });
+        }
+        private static async Task GETCalibrationData_forVoltage()
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    string temp = $"{(byte)242:X2},30,01,00,00";
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(temp);
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("获取校准参数失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                }
+            });
+        }
+
+        public static async Task ExcuteSetSingalVoltageCommand(string VoltageString, CH_EPower cH_EPower)
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(SetSingalLineVoltage(VoltageString, cH_EPower));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("配置单路电压失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+        }
+        public static string SetSingalLineVoltage(string VoltageString, CH_EPower cH_EPower)
+        {
+            string str = $"{(byte)32:X2},05,";
+            int number = 0;
+            try
+            {
+                number = int.Parse(VoltageString); 
+            }
+            catch (FormatException)
+            {
+                Console.WriteLine("字符串格式无效，无法转换为整数。");
+            }
+            string strVoltage = DecimalToHexWithSpacing(number);
+            switch (cH_EPower)
+            {
+                case CH_EPower.VCC:
+                    str += "01," + strVoltage;
+                    break;
+                case CH_EPower.IOVCC:
+                    str += "02," + strVoltage;
+                    break;
+                case CH_EPower.VSN:
+                    str += "04," + strVoltage;
+                    break;
+                case CH_EPower.VSP:
+                    str += "05," + strVoltage;
+                    break;
+                case CH_EPower.VDD:
+                    str += "06," + strVoltage;
+                    break;
+            }
+            return str;
+        }
+        public static async void GetSinglePowerVoltageFromSample()
+        {
+            try
+            {
+                int temp1 = (int)ViewModel.Instance.CurrentModel.CH_ECurrent;
+                CH_EPower powerChannel = (CH_EPower)temp1;
+
+                await GetSinglePowerVoltage(powerChannel,ViewModel.Instance.VoltageModel.CH_Enable_Cali);
+
+                ViewModel.Instance.CreatSnackBarCommand("结果测量完成", string.Empty, 3, ControlAppearance.Success, SymbolRegular.CheckmarkCircle48, Colors.White);
+            }
+            catch (Exception ex) { ViewModel.Instance.CreatSnackBarCommand("测量失败", string.Empty, 3, ControlAppearance.Success, SymbolRegular.CheckmarkCircle48, Colors.White); }
+        }
+
+        public static async Task GetSinglePowerVoltage(CH_EPower ch,Enable_Cali enable_Cali)
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    ViewModel.Instance.VoltageModel.SignalVoltage = "###";
+                    await Task.Delay(5);
+
+                    WaitSliverHostReply.InitialSetting();
+                    //发送Code
+
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(GET_SIGNALPOWERVOLATGE(ch, enable_Cali));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("获取单路电源电压失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    
+                }
+            });
+        }
+        public static string GET_SIGNALPOWERVOLATGE(CH_EPower ch, Enable_Cali enable_Cali)
+        {
+            return $"{(byte)242:X2},20,01,{(int)ch:X2},{(int)enable_Cali:X2}";
+        }
+
+        public static async void AutoCalibration()
+        {
+            try
+            {
+                bool currentCalibrationSuccess = await GetAutoCalibrationForCurrent();
+                if (!currentCalibrationSuccess)
+                {
+                    return;
+                }
+                bool voltageCalibrationSuccess = await AutoCalibrationForVoltage();
+                if (!voltageCalibrationSuccess)
+                {
+                    return;
+                }
+                bool OtherCalibrationSuccess = await AutoCalibrationForOther();
+                if (currentCalibrationSuccess && voltageCalibrationSuccess && OtherCalibrationSuccess)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("电流、电压校准参数更新完成", "", 10, ControlAppearance.Success, SymbolRegular.CheckmarkCircle48, Colors.White);
+                }
+                else
+                {
+
+                }
+            }
+            catch (Exception ex)
+            {
+                ViewModel.Instance.CreatSnackBarCommand("校准参数更新失败", ex.Message, 50, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+            }
+        }
+
+
+        /////////校准其它///////////////////       
+        public enum CH_64PIN
+        {
+            ForwardCurrent,
+            BackwardCurrent
+        }
+
+        public class RegressionResultForOther
+        {
+            public CH_64PIN Power { get; set; }
+            public Current_Switch CurrentSwitch { get; set; }
+            public double K { get; set; }
+            public double B { get; set; }
+        }
+
+        public static string SetSingalLineForOtherVoltage(CH_64PIN cH_64PIN, float vol)
+        {
+
+            string[] byteArray = BitConverter.GetBytes(vol).Select(b => b.ToString("X2")).ToArray();
+            string[] byteArrayWaning = BitConverter.GetBytes(100).Select(b => b.ToString("X2")).ToArray();
+            string temp = "";
+            switch(cH_64PIN)
+            {
+                case CH_64PIN.ForwardCurrent:
+                    temp = "00";
+                    break;
+                case CH_64PIN.BackwardCurrent:
+                    temp = "01";
+                    break;
+            }     
+            return $"F2,20,08,02,{temp},{string.Join(",", byteArray)},{string.Join(",", byteArrayWaning)}";
+        }
+
+        public static async Task SetBiasVoltageForAuto(CH_64PIN cH_64PIN, float vol)
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {    
+                    WaitSliverHostReply.InitialSetting();
+                    //发送Code
+                    var str = SetSingalLineForOtherVoltage(cH_64PIN, vol);
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(SetSingalLineForOtherVoltage(cH_64PIN, vol));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+
+                    //ViewModel.Instance.CreatSnackBarCommand("设定外灌电压成功", "", 10, ControlAppearance.Success, SymbolRegular.CheckmarkCircle48, Colors.White);
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("设定外灌电压失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+        }
+
+        private static Dictionary<CH_64PIN, Dictionary<Current_Switch, List<double[]>>> CalibrationOtherData_Before = new();
+        public static List<RegressionResultForOther> RegressionResultsForOther = new List<RegressionResultForOther>();
+        public static async Task<bool> AutoCalibrationForOther()
+        {
+            try
+            {
+                await Task.Run(async () =>
+                {
+                    try
+                    {
+                        WaitSliverHostReply.InitialSetting();
+                        await SET_POWER("31,00,00,01,00,00,00,00,00,00");
+                        await SetBiasVoltageForAuto(CH_64PIN.BackwardCurrent,5000);
+                        await SetBiasVoltageForAuto(CH_64PIN.ForwardCurrent,-5000);
+
+                        await Cali_Enable("F2,30,03,00");
+                        CalibrationData_Before.Clear();
+                        RegressionResults.Clear();
+                       // ViewModel.Instance.Calibration.LogCalibration = "";
+                        try
+                        {
+                            await GetMeasureCurrent();
+                        }
+                        catch (Exception ex) when (ex.Message.Contains("设备未响应") || ex.Message.Contains("未将数字万用表通过GPIB端口连接到主机"))
+                        {
+                            ViewModel.Instance.CreatSnackBarCommand("设备断开连接", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                            throw;
+                        }
+
+                        double[] measureAfter = new double[2];
+                        foreach (var power in Enum.GetValues(typeof(CH_64PIN)).Cast<CH_64PIN>())
+                        {
+                            CalibrationOtherData_Before[power] = new Dictionary<Current_Switch, List<double[]>>();
+                            foreach (var currentSwitch in Enum.GetValues(typeof(Current_Switch)).Cast<Current_Switch>())
+                            {
+                                CalibrationOtherData_Before[power][currentSwitch] = new List<double[]>();
+                            }
+                        }
+
+
+                        await SetAutoCaliRst_forAuto();
+                        await SetAutoCalilnit_forAuto();
+                        foreach (var power in Enum.GetValues(typeof(CH_64PIN)).Cast<CH_64PIN>())
+                        {
+                            switch (power )
+                            {
+                                case CH_64PIN.BackwardCurrent:
+                                    await SetBiasVoltageForAuto(CH_64PIN.BackwardCurrent, 5000);
+                                    break;
+                                case CH_64PIN.ForwardCurrent:
+                                    await SetBiasVoltageForAuto(CH_64PIN.ForwardCurrent, -5000);
+                                    break;
+                            }
+
+                            int currentIteration = Array.IndexOf(Enum.GetValues(typeof(CH_64PIN)), power);
+                            await SetAutoCaliRst_forAuto();
+                            GlobalParameters.ManualSleep_us(500000);
+                            for (int i = 0; i <= currentIteration; i++)
+                            {
+                                await SwitchVoltageGear_forAuto();
+                                GlobalParameters.ManualSleep_us(500000);
+                            }
+
+                            foreach (var currentSwitch in Enum.GetValues(typeof(Current_Switch)).Cast<Current_Switch>())
+                            {
+                                var measurements = new List<double[]>();
+                                if (currentSwitch == Current_Switch.mA)
+                                {
+                                    for (int i = 0; i < 4; i++)
+                                    {
+                                        double[] measureBefore = new double[2];
+
+                                        await SwitchCurrentGear_forAuto();
+                                        GlobalParameters.ManualSleep_us(500000);
+
+                                        if (currentSwitch == Current_Switch.mA)
+                                            ViewModel.Instance.Calibration.Current_Resolution_Range = Current_Resolution.mA;
+                                        else
+                                            ViewModel.Instance.Calibration.Current_Resolution_Range = Current_Resolution.uA;
+
+                                        try
+                                        {
+                                            await GetMeasureCurrent();
+                                            //await Task.Delay(400000);
+                                            //await GetMeasureCurrent();
+                                        }
+                                        catch (Exception ex) when (ex.Message.Contains("设备未响应") || ex.Message.Contains("未将数字万用表通过GPIB端口连接到主机"))
+                                        {
+                                            ViewModel.Instance.CreatSnackBarCommand("设备断开连接", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                                            throw;
+                                        }
+                                        double Measure_Current_cali_temp = 0;
+                                        switch (currentSwitch)
+                                        {
+                                            case Current_Switch.mA:
+                                                Measure_Current_cali_temp = Measure_Current_cali * 1000;
+                                                break;
+                                            case Current_Switch.uA:
+                                                Measure_Current_cali_temp = Measure_Current_cali * 1000000;
+                                                break;
+                                            default:
+                                                break;
+                                        }
+                                        measureBefore[0] = Math.Abs(Measure_Current_cali_temp);
+                                        try
+                                        {
+                                            await GetSingleCURRENTForSet(currentSwitch, Enable_Cali.OFF);
+                                        }
+                                        catch (Exception ex)
+                                        {
+                                            throw;
+                                        }
+                                        //GlobalParameters.ManualSleep_us(1500000);
+                                        Match match = Regex.Match(ViewModel.Instance.CurrentModel.GetBiasCurrent, @"(\d+\.?\d*)");
+                                        //GlobalParameters.ManualSleep_us(2000000);
+                                        double temp3 = Double.Parse(match.Value);
+                                        if (power == CH_64PIN.BackwardCurrent)
+                                            temp3 -= 150;
+                                        if (currentSwitch == Current_Switch.mA)
+                                        {
+                                            temp3 /= 1000;
+                                        }
+                                        measureBefore[1] = Math.Abs(temp3);
+                                        CalibrationOtherData_Before[power][currentSwitch].Add(measureBefore);
+
+                                        Application.Current.Dispatcher.Invoke(() =>
+                                        {
+                                            ViewModel.Instance.Calibration.LogCalibration += $"For Power: {power}, Switch: {currentSwitch}, y: { measureBefore[0]}, x: { measureBefore[1]}" + "\r\n";
+                                        });
+                                    }
+                                    measurements = CalibrationOtherData_Before[power][currentSwitch];
+                                }
+                                else
+                                {
+                                    double[] measuretemp = new double[2] { 0.0, 0.0 };
+                                    CalibrationOtherData_Before[power][currentSwitch].Add(measuretemp);
+                                    CalibrationOtherData_Before[power][currentSwitch].Add(measuretemp);
+                                    CalibrationOtherData_Before[power][currentSwitch].Add(measuretemp);
+                                    measurements = CalibrationOtherData_Before[power][currentSwitch];
+                                }
+                                if (measurements.Count >= 2)
+                                {
+                                    (double K, double b) result = (0.0, 0.0);
+                                    result = currentSwitch == Current_Switch.uA
+                                        ? CalculateLinearRegressionWithThreePoint(measurements)
+                                        : CalculateLinearRegressionforCurrent(measurements);
+
+                                    var newResult = new RegressionResultForOther
+                                    {
+                                        Power = power,
+                                        CurrentSwitch = currentSwitch,
+                                        K = result.K,
+                                        B = result.b
+                                    };
+
+                                    RegressionResultsForOther.Add(newResult);
+
+                                    CH_Current chCurrent;
+                                    switch (newResult.CurrentSwitch)
+                                    {
+                                        case Current_Switch.mA:
+                                            chCurrent = CH_Current.ARG_Current_MA_Small;
+                                            newResult.B *= 1000;
+                                            break;
+                                        case Current_Switch.uA:
+                                            chCurrent = CH_Current.ARG_Current_uA;
+                                            break;
+                                        default:
+                                            throw new ArgumentOutOfRangeException("Unsupported current switch type");
+                                    }
+
+                                    await SendCalibrationDataForOther(chCurrent, newResult.Power, newResult.K, newResult.B);
+
+                                    ViewModel.Instance.CurrentModel.IsRadioButtonCheckedCurrent = true;
+                                    //Application.Current.Dispatcher.Invoke(() =>
+                                    //{
+                                    //    ViewModel.Instance.Calibration.LogCalibration += $"For Power: {newResult.Power}, Switch: {currentSwitch}, K: {newResult.K}, b: {newResult.B}" + "\r\n";
+                                    //});
+
+                                    await GETCalibrationDataForOther(chCurrent, newResult.Power);
+
+                                    if (ViewModel.Instance.Calibration.CalibrationParametersK != Math.Round(newResult.K, 8) && ViewModel.Instance.Calibration.CalibrationParametersB != Math.Round(newResult.B, 8))
+                                    {
+                                        Application.Current.Dispatcher.Invoke(() =>
+                                        {
+                                            ViewModel.Instance.Calibration.LogCalibration += $"For Power: {newResult.Power}, Switch: {currentSwitch}, K: {newResult.K}, b: {newResult.B},--{power}校准参数写入失败" + "\r\n";
+                                        });
+                                        throw new Exception($"外灌电流校准失败: {newResult.Power}, Switch: {currentSwitch}, K: {newResult.K}, b: {newResult.B}");
+                                    }
+                                    else
+                                    {
+                                        Application.Current.Dispatcher.Invoke(() =>
+                                        {
+                                            ViewModel.Instance.Calibration.LogCalibration += $"For Power: {newResult.Power}, Switch: {currentSwitch}, K: {newResult.K}, b: {newResult.B},--{power}校准参数写入成功" + "\r\n";
+                                        });
+                                    }
+                                }
+
+                            }
+
+                        }
+
+                        await Cali_Enable("F2,30,02,01");
+                        await Cali_Enable("F2,30,03,8F");
+                    }
+                    catch (Exception ex)
+                    {
+                        ViewModel.Instance.CreatSnackBarCommand("外灌校准参数更新失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                        throw;
+                    }
+                });
+                return true;
+            }
+            catch (Exception ex)
+            {
+                ViewModel.Instance.CreatSnackBarCommand("外灌校准参数更新失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                return false;
+            }
+        }
+
+        public static async Task SET_POWER(string Cali_Enable)
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(Cali_Enable);
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("电压置0失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+        }
+        public static string GET_SIGNALCURRENTForSet( Current_Switch current_Switch, Enable_Cali enable_Cali)
+        {
+            return $"{(byte)242:X2},20,09,{(int)current_Switch:X2},{(int)enable_Cali:X2}";
+        }
+        public static async Task GetSingleCURRENTForSet( Current_Switch current_Switch, Enable_Cali enable_Cali)
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    string temp = GET_SIGNALCURRENTForSet(current_Switch, enable_Cali);
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(GET_SIGNALCURRENTForSet(current_Switch, enable_Cali));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+
+                    WaitSliverHostReply.WaitingSliverReply();
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("获取单路电源电流失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+        }
+        public static string SET_BIASVOLTAGEForOther(CH_Current cH_Current, CH_64PIN cH_64PIN, double slope, double Intercept)
+        {
+            byte[] voltageBytes_K = BitConverter.GetBytes(slope);
+            string[] byteArray_K = voltageBytes_K.Select(b => b.ToString("X2")).ToArray();
+
+            byte[] voltageBytes_B = BitConverter.GetBytes(Intercept);
+            string[] byteArray_B = voltageBytes_B.Select(b => b.ToString("X2")).ToArray();
+
+            return $"{(byte)242:X2},30,00,{(int)cH_Current:X2},{((int)cH_64PIN + 5):X2},{string.Join(",", byteArray_K)},{string.Join(",", byteArray_B)}";
+        }
+        private static async Task SendCalibrationDataForOther(CH_Current cH_Current, CH_64PIN cH_64PIN, double K, double B)
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(SET_BIASVOLTAGEForOther(cH_Current, cH_64PIN, K, B));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+                }
+
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("发送校准参数失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+        }
+
+        private static async Task GETCalibrationDataForOther(CH_Current cH_Current, CH_64PIN cH_64PIN)
+        {
+            await Task.Run(async () =>
+            {
+                try
+                {
+                    WaitSliverHostReply.InitialSetting();
+                    MessageProperities[USBMessageType.SendData] = ClassString.StrToHexByte(GET_BIASVOLTAGEForOther(cH_Current, cH_64PIN));
+                    WeakReferenceMessenger.Default.Send(new USBDataPropertyChangeMessage(MessageProperities));
+                    WaitSliverHostReply.WaitingSliverReply();
+                }
+                catch (Exception ex)
+                {
+                    ViewModel.Instance.CreatSnackBarCommand("获取校准参数失败", ex.Message, 10, ControlAppearance.Danger, SymbolRegular.DismissCircle28, Colors.White);
+                    throw;
+                }
+            });
+        }
+        public static string GET_BIASVOLTAGEForOther(CH_Current cH_Current, CH_64PIN cH_64PIN)
+        {
+           return $"{(byte)242:X2},30,01,{(int)cH_Current:X2},{(int)cH_64PIN + 5:X2}";
+        }
+
+    }
+}

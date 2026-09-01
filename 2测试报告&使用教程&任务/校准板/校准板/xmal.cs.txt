@@ -1,0 +1,19 @@
+namespace GC_V4._0.View
+{
+    /// <summary>
+    /// Two_in_one.xaml 的交互逻辑
+    /// </summary>
+    public partial class Two_in_one : INavigableView<Models.Two_in_One.ViewModel>
+    {
+        public Models.Two_in_One.ViewModel ViewModel
+        {
+            get; set;
+        }
+        public Two_in_one(Models.Two_in_One.ViewModel ViewModel)
+        {
+            this.ViewModel = ViewModel;
+            DataContext = this;
+            InitializeComponent();
+        }
+    }
+}

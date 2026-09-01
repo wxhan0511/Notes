@@ -1,18 +1,14 @@
 # ESP32-IDF
+
 ESP-IDF安装管理器（EIM）是一个统一工具，简化了跨多个平台的ESP-IDF及集成开发环境（IDE）的设置流程。
 VSCODE下载ESP-IDF扩展
 离线下载安装包5.5.3
-
-
-
 
 ## 配置
 
 ### 设置乐鑫设备目标
 
 ESP32-WROOM-32D : 乐鑫通用型 Wi-Fi + Bluetooth®+ Bluetooth LE MCU 模组
-
-
 
 Espressif 官方开发板（例如 WROVER Kit / 开发板带 JTAG），选对应的条目：开发板为 WROVER Kit 且供电 3.3V → 选 “ESP‑WROVER‑KIT 3.3V”。
 单独的 ESP32‑WROOM‑32E（裸模块）并且用外接 ESP‑PROG 调试器连接 → 选 “ESP32 chip (via ESP‑PROG)”（或 ESP‑PROG‑2，取决于你用哪代硬件）。
@@ -22,7 +18,6 @@ Espressif 官方开发板（例如 WROVER Kit / 开发板带 JTAG），选对应
 具体步骤（最少必做）
 
 硬件连线：
-
 
 EN/RESET 用于复位（短按实现）
 在 VS Code ESP‑IDF 扩展中：
@@ -52,7 +47,6 @@ idf.py -p COM3 flash monitor
 刷写失败：确认 TX/RX 没接反、GND 共地、VCC 为 3.3V、IO0 在正确时间拉低。
 看不到日志：确认 monitor 使用正确端口、波特率与项目一致（通常 115200）。
 
-
 ### 环境
 
 ### python
@@ -60,4 +54,5 @@ idf.py -p COM3 flash monitor
 打开ESP-IDF终端
 idf.py set-target ESP32
 idf.py dfu
+
 ###

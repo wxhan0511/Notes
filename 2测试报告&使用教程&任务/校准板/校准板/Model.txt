@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace GC_V4._0.Models.Two_in_One.Calibration
+{
+    public class Model : ObservableObject
+    {
+        private string _CurrentFrom34401A = "###";
+        public string CurrentFrom34401A
+        {
+            get => _CurrentFrom34401A;
+            set => SetProperty(ref _CurrentFrom34401A, value);
+        }
+
+        private string _CurrentFromSample = "###";
+        public string CurrentFromSample
+        {
+            get => _CurrentFromSample;
+            set => SetProperty(ref _CurrentFromSample, value);
+        }
+
+        private string _CalibrationParameters = "###";
+        public string CalibrationParameters
+        {
+            get => _CalibrationParameters;
+            set => SetProperty(ref _CalibrationParameters, value);
+        }
+
+        private double _CalibrationParametersK = 0;
+        public double CalibrationParametersK
+        {
+            get => _CalibrationParametersK;
+            set => SetProperty(ref _CalibrationParametersK, value);
+        }
+        private double _CalibrationParametersB = 0;
+        public double CalibrationParametersB
+        {
+            get => _CalibrationParametersB;
+            set => SetProperty(ref _CalibrationParametersB, value);
+        }
+
+
+        private string _VoltageFrom34401A = "###";
+        public string VoltageFrom34401A
+        {
+            get => _VoltageFrom34401A;
+            set => SetProperty(ref _VoltageFrom34401A, value);
+        }
+
+        private Current_MeasureRange _Current_Range = Current_MeasureRange._1000;
+        public Current_MeasureRange Current_Range
+        {
+            get => _Current_Range;
+            set => SetProperty(ref _Current_Range, value);
+        }
+
+        private Current_Resolution _Current_Resolution_Range = Current_Resolution.uA;
+        public Current_Resolution Current_Resolution_Range
+        {
+            get => _Current_Resolution_Range;
+            set => SetProperty(ref _Current_Resolution_Range, value);
+        }
+
+        private Voltage_MeasureRange _Voltage_Range = Voltage_MeasureRange._10000;
+        public Voltage_MeasureRange Voltage_Range
+        {
+            get => _Voltage_Range;
+            set => SetProperty(ref _Voltage_Range, value);
+        }
+
+
+
+
+        private string logCalibration;
+        public string LogCalibration
+        {
+            get => logCalibration;
+            set => SetProperty(ref logCalibration, value);
+        }
+    }
+}

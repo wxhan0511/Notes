@@ -56,6 +56,34 @@ git clone：克隆（下载）一个Git仓库到本地。
 --recursive：在克隆主仓库的同时，也自动克隆所有子模块（submodule），适用于项目依赖其他Git仓库的情况。
 -b <branch>：指定要克隆的分支（branch），不是默认的master/main分支。例如 -b develop 表示克隆 develop 分支。
 
+1. 仅快进 —— git config pull.ff only
+最安全的保护策略。
+工作原理：只允许“快进”合并。也就是说，只有当你的本地分支没有任何新提交，只是单纯落后于远程时，Git 才会把指针往前挪（快进）。如果你的本地有新提交，Git 直接拒绝拉取，并报错让你自己决定是手动 merge 还是 rebase。
+优点：绝对不会产生自动的合并节点，防止在不知情的情况下弄乱代码。
+缺点：只要本地有提交，pull 就会失败，比较麻烦，通常用于需要极强纪律性的团队主分支
+2. 变基 —— git config pull.rebase true
+推荐单人开发或追求整洁历史时使用。
+工作原理：Git 会把你本地的提交“暂存”起来，先把远程的代码下载下来，然后再把你刚才的提交**“重新播放”**到远程代码的最前面。这样历史就变成了一条直线。
+优点：提交历史非常干净、整洁，是一条直线，没有分叉，也没有多余的合并节点。
+缺点：它会“重写”你本地的提交历史（Commit ID 会变），如果别人也在基于你的本地分支开发，可能会造成冲突。
+图解： 本地： A --- B (你的提交) 远程： A --- C (别人的提交) 变基后：A --- C --- B' (你的提交被挪到了 C 后面，变成 B')
+
+3. 合并 —— git config pull.rebase false
+这是 Git 的默认策略。
+工作原理：把远程的代码和本地的代码拉到一起，如果两者有交叉，Git 会自动创建一个新的“合并提交”，把两条分支连在一起。
+优点：非常安全，保留了完整的提交历史和时间线，能清楚看到“谁在什么时间合入了代码”。
+缺点：如果多人频繁修改同一个分支，历史记录会变成网状（像毛线团一样），看起来比较乱。
+图解： 本地： A --- B (你的提交) 远程： A --- C (别人的提交) 合并后：A --- B --- M (自动生成的合并节点) --- C ---/
+
+4.远程覆盖本地
+   sudo git fetch --all && git reset --hard origin/release_internal && git clean -fd
+
+   sudo bash -c "git fetch --all && git reset --hard origin/release_internal && git clean -fd"
+   让sudo对整条命令生效
+下载远程最新代码
+强制将本地分支重置为远程分支的状态
+清除未追踪的文件和文件夹
+
 ## 提交
 
 git commit -m "首次提交项目代码"
@@ -376,3 +404,5 @@ git log --oneline --graph --decorate
 ## 解决冲突后
 
 git diff main...work-oneshot
+
+执行 git merge --squash release_internal

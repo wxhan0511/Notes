@@ -35,7 +35,7 @@
 					</tr>
 					<tr>
 						<td colspan="2">Software version</td>
-						<td colspan="5">2.0.0.146</td>
+						<td colspan="5">2.0.0.150</td>
 					</tr>
 					<tr>
 						<td colspan="2">Host</td>
@@ -47,7 +47,7 @@
 					</tr>
 					<tr>
 						<td colspan="2">Time</td>
-						<td colspan="5">2026/6/11 11:33:08</td>
+						<td colspan="5">2026/8/28 17:57:54</td>
 					</tr>
 					<!-- <tr>
 						<td colspan="2">warnings</td>
@@ -218,7 +218,7 @@
 <record>10</record>
 <item>Power</item>
 <subitem>Type</subitem>
-<value>3</value><type>Information</type>
+<value>2</value><type>Information</type>
 <description>Signal voltage setting</description>
 </entry>
 <entry> 
@@ -497,26 +497,40 @@
 <entry> 
 <record>3</record>
 <item>Pattern</item>
+<subitem>Color Bar</subitem>
+<value>-</value><type>Information</type>
+<description>Direction: H; RotateFlip: 0; </description>
+</entry>
+<entry> 
+<record>4</record>
+<item>Pattern</item>
+<subitem>Color Bar</subitem>
+<value>-</value><type>Information</type>
+<description>Direction: V; RotateFlip: 0; </description>
+</entry>
+<entry> 
+<record>5</record>
+<item>Pattern</item>
 <subitem>White</subitem>
 <value>-</value><type>Information</type>
 <description>Pixel1: FFFFFF; </description>
 </entry>
 <entry> 
-<record>4</record>
+<record>6</record>
 <item>Pattern</item>
 <subitem>Pixel Line</subitem>
 <value>-</value><type>Information</type>
 <description>Pixel1: 800080; Pixel2: 008000; PixelLineType: 1 Dot; </description>
 </entry>
 <entry> 
-<record>5</record>
+<record>7</record>
 <item>Pattern</item>
 <subitem>Red</subitem>
 <value>-</value><type>Information</type>
 <description>Pixel1: FF0000; </description>
 </entry>
 <entry> 
-<record>6</record>
+<record>8</record>
 <item>Pattern</item>
 <subitem>Green</subitem>
 <value>-</value><type>Information</type>
