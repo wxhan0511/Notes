@@ -160,4 +160,47 @@ fuser (File User) 用于显示哪些进程正在使用指定的文件、目录�
 在本地电脑终端执行以下命令将文件传过去（请替换为实际的路径和 IP）：
 scp C:\下载路径\tws-latest-standalone-linux-x64.sh cat@鲁班猫IP地址:~/
 
- unzip twsapi_macunix.1045.01.zip
+unzip twsapi_macunix.1045.01.zip
+
+## 鲁班猫和windows互传文件
+
+### scp
+
+场景一：在 Windows 的 PowerShell/CMD 中执行
+
+1. Windows 传文件/文件夹到 Debian
+(注意：如果你要传的是 Image 这种文件夹，必须加 -r 参数；如果是单个文件则去掉 -r)
+
+scp -r "D:\Project\lubancat\Image" cat@192.168.10.185:/home/cat/
+powershell
+
+1. Debian 拉文件到 Windows
+
+scp cat@192.168.10.185:/home/cat/gcv5_service.zip "D:"
+
+场景二：在 Debian 的终端中执行
+由于 Windows 路径容易引发转义问题，这里帮你把 \ 换成了 /。
+
+1. Debian 传文件到 Windows
+scp gcv5_serivce.zip a0004363@192.168.10.263:"D:/Project/lubancat/"
+2. Windows 拉文件到 Debian (当前目录)
+scp a0004363@192.168.1.50:"C:/Users/a0004363/Desktop/config.ini" .
+
+📝 通用格式写法总结
+
+1. 本地推到远程:
+scp [参数] "本地路径" 远程用户名@远程IP:"远程路径"
+2. 远程拉到本地:
+scp [参数] 远程用户名@远程IP:"远程路径" "本地路径"
+💡 参数说明：
+
+传单个文件：不需要加参数。
+传整个文件夹（如 Image 目录）：必须在 scp 后面加上 -r。
+如果远程 SSH 端口不是默认的 22：加上大写 -P 端口号（例如 -P 2222）。
+
+whoami(who am i?)
+按回车后，屏幕会显示类似这样的结果：
+desktop-pc\zhangsan
+斜杠 \ 后面的部分（zhangsan）就是你的用户名。
+
+windows ipconfig看自己ip

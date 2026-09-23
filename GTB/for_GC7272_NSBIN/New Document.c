@@ -71,6 +71,7 @@ SET_RESET(1,1);//MIPI RESET 1, LCD RESET 1
 Delay(100);
 
 SSD_LANE(4, 0);
+
 //Wait_Key();
 
     //Tips:    SSD_LANE([0], [1])
