@@ -1,0 +1,47 @@
+[
+  {
+    "UniqueId": "GC7202",
+    "ImagePath": "/Assets/wave.png",
+    "Title": "GC-7202",
+    "Content": "GCHL Position 设定修复",
+    "Tag": "GC7202",
+    "BadgeString": "",
+    "TypeName": "GC7202"
+  },
+  {
+    "UniqueId": "GC7202H",
+    "ImagePath": "/Assets/wave.png",
+    "Title": "GC-7202H",
+    "Content": "GCHL Position 设定修复",
+    "Tag": "GC7202H",
+    "BadgeString": "",
+    "TypeName": "GC7202H"
+  },
+  {
+    "UniqueId": "GC9503",
+    "ImagePath": "/Assets/wave.png",
+    "Title": "GC-9503",
+    "Content": "-",
+    "Tag": "GC9503",
+    "BadgeString": "",
+    "TypeName": "GC9503"
+  },
+  {
+    "UniqueId": "GC9702",
+    "ImagePath": "/Assets/wave.png",
+    "Title": "GC-9702",
+    "Content": "-",
+    "Tag": "GC9702",
+    "BadgeString": "",
+    "TypeName": "GC9702"
+  },
+  {
+    "UniqueId": "GC7272",
+    "ImagePath": "/Assets/wave.png",
+    "Title": "GC-7272",
+    "Content": "新增项目，Debug版本",
+    "Tag": "GC7272",
+    "BadgeString": "",
+    "TypeName": "GC7272"
+  }
+]

@@ -1,0 +1,21 @@
+
+
+10次能烧进去1次
+
+抓到200us中断
+
+写出最后的启动相关命令
+    ↓
+TP 产生 INT
+    ↓
+GTB 设置 int_flag=true
+    ↓
+从 I²C 地址 0x26 读到 B1
+    ↓
+USB 上报 40 F9 AA
+    ↓
+上位机发送固件数据
+
+![](images/ed27cf25650908a08fd1ebe2af692f99fa430cee.png)
+
+![](images/8630e55d6a98501bf99c9382a34f86cc2dacd507.png)

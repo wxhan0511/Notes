@@ -1,0 +1,117 @@
+﻿<?xml version="1.0"?>
+<SyntaxDefinition name="INI" extensions=".ini" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+	<Color name="Comment" foreground="Green" />
+	<Color name="Bracket" foreground="Black" />
+	<Color name="Section" foreground="#ff0b6cfe" fontWeight="bold" />
+	<Color name="Key" foreground="Firebrick" />
+	<Color name="Keywords" fontWeight="bold" foreground="#ff6699cc" />
+	<Color name="Equal" foreground="#ff0b6cfe"/>
+	<Color name="TrueFalse" foreground="DarkCyan" />
+	<Color name="NumberLiteral" foreground="#ff0b6cfe" />
+	<Color name="Error" foreground="Red" />
+
+
+	<RuleSet>
+
+		<Span begin="^*//" color="Comment" />
+		<Span color="Comment" multiline="true" begin="/\*" end="\*/" />
+
+    <Span begin="^[^=]*?(?=\[\[)" color="Error" >
+		<RuleSet>
+			<Span begin="\[\[" end="" color="Bracket" />
+			<Span begin="]\]" end="" color="Bracket" />
+			<Keywords color="Section">
+				<Word>Main</Word>
+				<Word>PowerOff</Word>
+				<Word>RealTimeMonitoring</Word>
+			</Keywords>
+		</RuleSet>
+    </Span>
+
+
+
+		<Keywords fontWeight="normal" foreground="Teal">
+
+
+			<Word>SSD_SEND</Word>
+			<Word>SSD_READ</Word>
+			<Word>Set_POWER</Word>
+			<Word>Set_Power_Voltage</Word>
+			<Word>Set_RESET</Word>
+			<Word>Video_START</Word>
+			<Word>Video_STANDBY</Word>
+			<Word>SSD_MODE</Word>
+			<Word>SSD_LANE</Word>
+			<Word>LCD_Write_Reg</Word>
+			<Word>LCD_Read_Cmd</Word>
+
+			<Word>Delay</Word>
+			<Word>Wait_Key</Word>
+			<Word>SSD2832_write_reg</Word>
+			<Word>SSD2832_read_reg</Word>
+			<Word>DCS_Short_Write_NP</Word>
+			<Word>DCS_Short_Write_1P</Word>
+			<Word>DCS_Long_Write</Word>
+			<Word>Generic_Short_Write_NP</Word>
+			<Word>Generic_Short_Write_1P</Word>
+			<Word>Generic_Long_Write</Word>
+			<Word>Generic_Short_Read_1P</Word>
+			<Word>Generic_Long_Read_1P</Word>
+			<Word>DCS_Short_Read_NP</Word>
+			<Word>DCS_Long_Read_NP</Word>
+			<Word>SSD2832_write_reg</Word>
+			<Word>SSD2832_read_reg</Word>
+			<Word>LCD_Write_Cmd</Word>
+			<Word>LCD_Write_Data</Word>
+
+			<Word>PPS_SEND</Word>
+			<Word>Compression_Mode_Command</Word>
+			
+			<Word>#Delay_Time</Word>
+			<Word>#SSD_READ</Word>
+			<Word>#if</Word>
+			<Word>#elif</Word>
+			<Word>#else</Word>
+			<Word>#endif</Word>
+			<Word>#TE_Check</Word>
+			<Word>LCD_Init_Code_send</Word>
+			<Word>#LCD_read_Cmd</Word>
+			
+		</Keywords>
+
+
+		<Rule color="NumberLiteral">
+			\b0[xX][0-9a-fA-F]+  # hex number
+			|    \b
+			(    \d+(\.[0-9]+)?   #number with optional floating point
+			|    \.[0-9]+         #or just starting with floating point
+			)
+			([eE][+-]?[0-9]+)? # optional exponent
+		</Rule>
+		
+  </RuleSet>
+
+  <RuleSet name="TrueFalse" ignoreCase="true">
+    <Keywords color="TrueFalse">
+      <Word>true</Word>
+      <Word>false</Word>
+    </Keywords>
+  </RuleSet>
+
+
+	
+  <RuleSet name="NumberLiteral">
+    <Keywords color="NumberLiteral">
+      <Word>NaN</Word>
+    </Keywords>
+
+	  <Rule color="NumberLiteral">
+      \b0[xX][0-9a-fA-F]+  # hex number
+      |    \b
+      (    \d+(\.[0-9]+)?   #number with optional floating point
+      |    \.[0-9]+         #or just starting with floating point
+      )
+      ([eE][+-]?[0-9]+)? # optional exponent
+    </Rule>
+  </RuleSet>
+</SyntaxDefinition>

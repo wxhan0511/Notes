@@ -110,3 +110,32 @@ spidev0.0和spidev0.1的区别在于片选信号的不同，spidev0.0使用CS0 ,
 ## 日志
 
 logger.error(f"HAL initialization failed: {e}") # <--- 你的报错日志就是这里打印的
+
+
+
+
+
+## TOKEN
+
+| SSH 登录 `cat@192.168.10.52`         | **不需要**，使用 SSH 密码或密钥                                        |
+| ------------------------------------ | ---------------------------------------------------------------------- |
+| 浏览器登录 GCV5 管理页面             | **不需要**，输入 GCV5 的用户名和密码                                   |
+| 网页登录后的操作                     | 网页自动携带登录返回的 JWT，无需手动输入 admin token                   |
+| 上位机、Python 脚本通过 TCP 连接设备 | **需要有效 token**，可以使用 admin token，也可以使用网页登录返回的 JWT |
+| 调用受登录保护的 HTTP API            | 当前实现要求 **登录 JWT**，不能直接用配置中的 admin token 替代         |
+
+1. TCP 客户端：这是 admin token 的主要使用场景
+
+服务文档规定，TCP 默认端口为 **9001**，**每条 JSON 请求都必须携带 `token`**。
+
+例如：
+
+```
+{  "command": "lua.pause_status",  "params": {},  "token": "<你的 admin token>",  "request_id": "<本次请求的唯一 ID>"}
+```
+
+服务端的判断逻辑是：
+
+```
+收到 TCP 请求    │    ├─ token 匹配配置的 ADMIN_TOKEN → 以 admin 身份执行    │    ├─ token 是有效的登录 JWT → 按 JWT 中的角色执行    │    └─ 缺失或无效 → 认证失败，返回 401
+```

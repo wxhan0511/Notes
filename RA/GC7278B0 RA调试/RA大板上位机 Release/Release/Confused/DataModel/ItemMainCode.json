@@ -1,0 +1,130 @@
+﻿[
+  {
+    "Title": "Set_POWER(VCC,IOVCC,VSN,VSP,VDD,BL);",
+    "Content": "Power Enable 设定：0(Disable)，1(Enable)"
+  },
+  {
+    "Title": "Set_Power_Voltage(VCC,IOVCC,IO,VSN,VSP,VDD);",
+    "Content": "Power Voltage 设定：以单位mV进行输入（10进制）"
+  },
+  {
+    "Title": "Set_RESET(MIPI RESET ,LCD RESET );",
+    "Content": "Reset 设定：0(Disable)，1(Enable)"
+  },
+  {
+    "Title": "Video_START();",
+    "Content": "Video transfer start"
+  },
+  {
+    "Title": "Video_STANDBY();",
+    "Content": "Video transfer stop"
+  },
+  {
+    "Title": "SSD_MODE(Video Mode , HS Mode);",
+    "Content": "Video Mode ( 0 : Non burst mode with Sync Pulses; 1 :Non burst mode with Sync Events; 2：Burst mode) ； \r\nHS Mode ( 0 : No operation; 1 : Enable HS mode; 2 : Enable LP mode)"
+  },
+  {
+    "Title": "SSD_LANE(Lane Select, Lane Speed);",
+    "Content": "Lane Select ( 1 : 1 Lane; 2 : 2 Lane; 3 : 3 Lane; 4: 4 Lane)； \r\nLane Speed ( 0 : Auto Setting; 1 : User Setting) "
+  },
+  {
+    "Title": "Delay(Time);",
+    "Content": "Delay 设定：Time value input in ms"
+  },
+  {
+    "Title": "Wait_Key();",
+    "Content": "Wait_Key：Hold code sending before pressing Wait_Key button； \r\n1, Wait_Key在实时发送界面使用，继续执行发送剩余Code需点击界面Wait_Key 按钮；\r\n2, 在初始化Code界面使用，继续执行剩余的Code需按下V4.0板子执行按钮"
+  },
+  {
+    "Title": "LCD_Write_Cmd(CMD);",
+    "Content": "CMD：以16进制输入，仅单笔数据"
+  },
+  {
+    "Title": "LCD_Write_Data(Data);",
+    "Content": "Data：以16进制输入，仅单笔数据"
+  },
+  {
+    "Title": "LCD_Write_Reg(CMD, Data1, Data2...);",
+    "Content": "CMD,Data1,Data2... ：以16进制输入"
+  },
+  {
+    "Title": "LCD_read_Cmd(CMD，Num);",
+    "Content": "功能机回读设定：CMD为16位 输入（当CMD为8位寄存器忽略高8位寄存器），Num为回读个数以10进制输入"
+  },
+  //{
+  //  "Title": "Reg_Format_set(CMD,Data);",
+  //  "Content": "功能机接口 设置寄存器位数，此位设置后，测架读写寄存器将会按此分组：\r\nCMD: 1(8位寄存器)，2(16位寄存器)；\r\nData: 1(8位数据)，2(16位数据)"
+  //},
+  {
+    "Title": "SSD_SEND(Write Type, CMD, Data...);",
+    "Content": "Write Type ( 0x00: DCS Short Write;  0x01 : DCS Long Write;  0x10 : Generic Short Write;  0x11 : Generic Long Write) ；\r\nCMD and Data 同样以16进制输入"
+  },
+  {
+    "Title": "DCS_Short_Write_NP(Data);",
+    "Content": "DCS Short Write：0x11; 0x29之类短Code"
+  },
+  {
+    "Title": "DCS_Short_Write_1P(Data1, Data2);",
+    "Content": "DCS Short Write：Data 以16进制输入"
+  },
+  {
+    "Title": "DCS_Long_Write(CMD, Data1, Data2);",
+    "Content": "DCS Long Write：CMD and Data 同样以16进制输入"
+  },
+  {
+    "Title": "Generic_Short_Write_NP(Data);",
+    "Content": "Generic Short Write：0x11; 0x29之类短Code"
+  },
+  {
+    "Title": "Generic_Short_Write_1P(Data1, Data2);",
+    "Content": "Generic Short Write：Data 以16进制输入"
+  },
+  {
+    "Title": "Generic_Long_Write(CMD, Data1, Data2);",
+    "Content": "Generic Long Write：CMD and Data 同样以16进制输入"
+  },
+  {
+    "Title": "SSD_READ(Write Type, Address, Num);",
+    "Content": "Write Type ( 0x00: DCS Short Write;  0x01 : DCS Long Write;  0x10 : Generic Short Write;  0x11 : Generic Long Write) ；\r\nAddress： 以16进制输入；\r\nNum：回读个数以10进制输入（只有实时发送界面使用，才会显示在UI界面中）"
+  },
+  {
+    "Title": "Generic_Short_Read_1P(Address, Num);",
+    "Content": "Generic_Short_Read：Address （16进制输入）\r\nNum（回读个数以10进制输入）"
+  },
+  {
+    "Title": "Generic_Long_Read_1P(Address, Num);",
+    "Content": "Generic_Long_Read：Address （16进制输入）\r\nNum（回读个数以10进制输入）"
+  },
+  {
+    "Title": "DCS_Short_Read_1P(Address, Num);",
+    "Content": "DCS_Short_Read：Address （16进制输入）\r\nNum（回读个数以10进制输入）"
+  },
+  {
+    "Title": "DCS_Long_Read_1P(Address, Num);",
+    "Content": "DCS_Long_Read：Address （16进制输入）\r\nNum（回读个数以10进制输入）"
+  },
+  {
+    "Title": "SSD2832_write_reg(CMD,Data);",
+    "Content": "CMD and Data 同样以16进制输入\r\nSSD2832_write_reg(cmd,data[15:0])；\r\nSSD2832_write_reg(cmd,data[15:0],data[31:16])；\r\nSSD2832_write_reg(cmd,data[15:0],data[31:16],data[47:32])"
+  },
+  {
+    "Title": "SSD2832_read_reg(CMD);",
+    "Content": "CMD（以16进制输入）"
+  },
+  {
+    "Title": "DCS_Long_Read_NP(Address, Num);",
+    "Content": "DCS_Long_Read_NP：Address （16进制输入）\r\nNum（回读个数以10进制输入）"
+  },
+  {
+    "Title": "DCS_Short_Read_NP(Address, Num);",
+    "Content": "DCS_Short_Read_NP：Address （16进制输入）\r\nNum（回读个数以10进制输入）"
+  },
+  {
+    "Title": "Compression_Mode_Command(uint8_t data);",
+    "Content": "Compression_Mode_Command：0x07包，MIPI压缩模式使能,只有一个byte"
+  },
+  {
+    "Title": "PPS_SEND(Data1,Data2,...);",
+    "Content": "PPS_SEND：0x0A包, MIPI压缩模式下，Picture Parameter_Set"
+  }
+]

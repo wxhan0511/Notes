@@ -35,7 +35,7 @@
 					</tr>
 					<tr>
 						<td colspan="2">Software version</td>
-						<td colspan="5">2.0.0.154</td>
+						<td colspan="5">2.0.0.156</td>
 					</tr>
 					<tr>
 						<td colspan="2">Host</td>
@@ -47,7 +47,7 @@
 					</tr>
 					<tr>
 						<td colspan="2">Time</td>
-						<td colspan="5">2026/9/17 14:53:50</td>
+						<td colspan="5">2026/12/17 11:00:16</td>
 					</tr>
 					<!-- <tr>
 						<td colspan="2">warnings</td>
@@ -197,7 +197,7 @@
 <record>7</record>
 <item>Power</item>
 <subitem>VSN/mV</subitem>
-<value>5800</value><type>Information</type>
+<value>6000</value><type>Information</type>
 <description>Output voltage setting</description>
 </entry>
 <entry> 
@@ -260,7 +260,7 @@
 <record>16</record>
 <item>Power</item>
 <subitem>VSN/mA</subitem>
-<value>5800</value><type>Information</type>
+<value>6000</value><type>Information</type>
 <description>Supply current alarm setting</description>
 </entry>
 <entry> 
@@ -470,7 +470,7 @@
 <record>10</record>
 <item>Timing</item>
 <subitem>Interface Protocol</subitem>
-<value>QSPI</value><type>Information</type>
+<value>MIPI_DPHY_Video</value><type>Information</type>
 <description>Display Timing Setting</description>
 </entry>
 <entry> 

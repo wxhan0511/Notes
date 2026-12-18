@@ -1,0 +1,46 @@
+[
+  {
+    "Title": "Read_SingleVoltage(Channel, Times);",
+    "Content": "//Channel：输入1~20:(20路电压的其中一路)，21(VCC)，22(IOVCC)，23(VDD)，24(VSP)，25(VSN)，26(LEDA)，27(LEDK)；Times: 输入1~30(输出电压为输入次数的平均值 ) ***回读数据单位: V"
+  },
+  {
+    "Title": "Read_SingleCurrent(Channel, Times);",
+    "Content": "//Channel：1(VSP)，2(VCC)，3(IOVCC)，4(VDD)，5(VSN)，6(背光电流)，7(外灌电流)；Times: 输入1~30(输出电压为输入次数的平均值 ) ***回读数据单位: A"
+  },
+  {
+    "Title": "Read_SingleFrequency(Channel, Times);",
+    "Content": "//Channel：1(通道1)，2(通道2)；Times: 输入1~30(输出电压为输入次数的平均值 ) ***回读数据单位: Hz"
+  },
+  {
+    "Title": "Read_SingleDutyRatio(Channel, Times);",
+    "Content": "//Channel：1(通道1)，2(通道2)；Times: 输入1~30(输出电压为输入次数的平均值 ) ***回读最小值: 0.1%"
+  },
+  {
+    "Title": "SET_ReadVoltage_Enable(ChannelEnable, Enable);",
+    "Content": "//ChannelEnable: 通道使能 bit0: CH1-CH8测量使能, bit1: CH9-CH16测量使能, bit2: CH17-CH20测量使能, bit3：电源电压采样使能; 0：不使能，1：使能 \r\nEnable: 是否保存设定，下次上电自动测试 0x01：使能 0x00：不使能"
+  },
+  {
+    "Title": "SET_ReadCurrent_Enable(BIASEnable, CurrentEnable, PowerSamplingResistor, BIASSamplingResistor, Enable);",
+    "Content": "//BIASEnable: BIAS使能 0：不使能，1：使能\r\nCurrentEnable: 电流量测使能 bit0: VSP电流,bit1: VCC电流,bit2: IOVCC电流,bit3: VDD电流,bit4: VSN电流,bit5: LED背光电流,bit6: BIAS电源电流0：不使能，1：使能\r\nPowerSamplingResistor: 电源电路测量电阻设定 0x00：采样板根据电流及模组状态自动设定；0x01：一直使用20mΩ采样电阻；0x02：一直使用20Ω采样电阻\r\nBIASSamplingResistor: BIAS电源电流测量电阻设定 0x00：采样板根据电流大小自动设定；0x01：一直使用20mΩ采样电阻；0x02：一直使用20Ω采样电阻\r\nEnable: 是否保存设定，下次上电自动测试 0x01：使能 0x00：不使能"
+  },
+  {
+    "Title": "SET_ReadFrequency_Enable(ChannelEnable, Channel1ThresholdVoltage, Channel2ThresholdVoltage, Enable);",
+    "Content": "//ChannelEnable: 通道使能 bit0, 通道1使能; bit4, 通道2使能\r\nChannel1ThresholdVoltage: 通道1阈值电压(mv)十进制范围 ±4500 \r\nChannel2ThresholdVoltage: 通道2阈值电压(mv)十进制范围 ±4500 \r\nEnable: 是否保存设定，下次上电自动测试 0x01：使能 0x00：不使能"
+  },
+  {
+    "Title": "SET_DiodeTestingMode(Mode, Type, DiodeThresholdVoltage, Enable);",
+    "Content": "//Mode: 0x01：电压源模式, 0x02：电流源模式\r\nType: 0x01：二极管测试, 0x02：电阻测试\r\nDiodeThresholdVoltage: 二极管OL阈值(mv)十进制范围 0~65535, 低于阈值时显示二极管压降，高于阈值时显示OL\r\nEnable: 是否保存设定，下次上电自动测试 0x01：使能 0x00：不使能"
+  },
+  {
+    "Title": "SET_DiodeTesting_Enable(Enable, ChannelEnable);",
+    "Content": "//Enable: 测试总使能，0x01：使能 0x00：不使能\r\nChannelEnable: 通道使能 bit15 ~ bit0 => CH16-CH1 (1：使能，0：不使能) 十六进制范围 0x00~0xFFFF "
+  },
+  {
+    "Title": "Read_AllDiode(type,Times);",
+    "Content": "使用范围：只可在实时发送窗口使用；\r\n读取全部测试结果\r\nType: 0(二极管) 1(电阻)\r\nTimes: 输入10~30(输出次数的平均值 )"
+  },
+  {
+    "Title": "Print(string);",
+    "Content": "string：需打印的信息"
+  }
+]

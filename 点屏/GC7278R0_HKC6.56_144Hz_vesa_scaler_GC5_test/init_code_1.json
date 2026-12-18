@@ -1,0 +1,17 @@
+{
+    "clock": "358333",
+    "lanes": "4",
+    "pixel_format": "0",
+    "flags": "2561",
+    "h_active": "360",
+    "h_fp": "324",
+    "h_bp": "313",
+    "h_sync": "4",
+    "v_active": "2408",
+    "v_fp": "33",
+    "v_bp": "42",
+    "v_sync": "2",
+    "image_order": [
+        "360x2408_vesa_input.bmp"
+    ]
+}

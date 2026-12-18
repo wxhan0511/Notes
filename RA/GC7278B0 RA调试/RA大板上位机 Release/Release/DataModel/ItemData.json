@@ -1,0 +1,56 @@
+﻿[
+  {
+    "UniqueId": "PatternSync",
+    "ImagePath": "/Assets/Item/PatternSync/PatternSync.png",
+    "Title": "图库同步",
+    "Content": "实现 SD 卡图库与网盘图库进行同步",
+    "Tag": "patternsync",
+    "BadgeString": "",
+    "TypeName": "PatternSync"
+  },
+  {
+    "UniqueId": "InitialCode",
+    "ImagePath": "/Assets/Item/InitialCode/InitialCode.png",
+    "Title": "初始化代码函数",
+    "Content": "GC V4.0 初始化代码函数格式及说明",
+    "Tag": "initialcode",
+    "BadgeString": "",
+    "TypeName": "InitialCode"
+  },
+  {
+    "UniqueId": "SpecialCode",
+    "ImagePath": "/Assets/Item/SpecialCode/Special.png",
+    "Title": "特殊初始化代码函数",
+    "Content": "GC V4.0 实时检测发送 ''特殊代码'' 代码格式及说明",
+    "Tag": "specialCode",
+    "BadgeString": "",
+    "TypeName": "SpecialCode"
+  },
+  {
+    "UniqueId": "GammaTutorial",
+    "ImagePath": "/Assets/Item/Gamma/Normal/Gamma.png",
+    "Title": "Gamma 校准使用手册",
+    "Content": "基于GC V4.0 Gamma 校准使用手册",
+    "Tag": "gammaTutorial",
+    "BadgeString": "",
+    "TypeName": "GammaTutorial"
+  },
+  {
+    "UniqueId": "InitialCodeTutorial",
+    "ImagePath": "/Assets/Item/InitialCodeWindow/InitialCodeTutorial.png",
+    "Title": "初始化 Code 下载使用手册",
+    "Content": "基于GC V4.0 初始化 Code 下载使用手册",
+    "Tag": "initialCodeTutorial",
+    "BadgeString": "",
+    "TypeName": "InitialCodeTutorial"
+  },
+  {
+    "UniqueId": "RealTimeSendTutorial",
+    "ImagePath": "/Assets/Item/RealTimeSendWindow/Send.png",
+    "Title": "实时发送 Code 使用手册",
+    "Content": "基于GC V4.0 实时发送 Code 使用手册",
+    "Tag": "realTimeSendTutorial",
+    "BadgeString": "",
+    "TypeName": "RealTimeSendTutorial"
+  }
+]
