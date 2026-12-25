@@ -1,0 +1,195 @@
+
+Set_ChannelName(23,0,VGHO);
+Set_ChannelName(22,0,VGH);
+Set_ChannelName(21,0,VCOM);
+Set_ChannelName(20,0,VGLO);
+Set_ChannelName(19,0,VGL);
+Set_ChannelName(15,0,VGMP);
+Set_ChannelName(14,0,VGMN);
+Set_ChannelName(12,0,DVDD);
+Set_ChannelName(11,0,VCIP);
+Set_ChannelName(10,0,VCL);
+Set_ChannelName(9,0,VDDML);
+Set_ChannelName(8,0,TVDD);
+Set_ChannelName(6,0,VDD_TP);
+int ChannelNUM[13]={23,22,21,20,19,15,14,12,11,10,9,8,6};
+
+
+Print("SLP IN");
+Delay(10);
+Get_PowerCurrent(3);//IOVCC
+Get_PowerCurrent(1);//VSP
+Get_PowerCurrent(0);//VSN
+
+Delay(1000);
+for (i = 0, i <= 12, i++)
+{
+    Get_Voltage(ChannelNUM[i],0);
+}
+
+Get_PowerVoltage(3);//IOVCC
+Get_PowerVoltage(1);//VSP
+Get_PowerVoltage(0);//VSN
+
+
+
+SSD_SEND(0x01, 0x11, 0x00);
+Delay(4000);
+Print("SLP out");
+Delay(10);
+Get_PowerCurrent(3);//IOVCC
+Get_PowerCurrent(1);//VSP
+Get_PowerCurrent(0);//VSN
+
+Delay(1000);
+for (i = 0, i <= 12, i++)
+{
+    Get_Voltage(ChannelNUM[i],0);
+}
+
+Get_PowerVoltage(3);//IOVCC
+Get_PowerVoltage(1);//VSP
+Get_PowerVoltage(0);//VSN
+
+
+
+SSD_SEND(0x01, 0x29, 0x00);
+Delay(4000);
+SSD_MODE(0, 1);
+Video_START();
+Print("disp on RED");
+Delay(10);
+Get_PowerCurrent(3);//IOVCC
+Get_PowerCurrent(1);//VSP
+Get_PowerCurrent(0);//VSN
+
+Delay(1000);
+for (i = 0, i <= 12, i++)
+{
+    Get_Voltage(ChannelNUM[i],0);
+}
+
+Get_PowerVoltage(3);//IOVCC
+Get_PowerVoltage(1);//VSP
+Get_PowerVoltage(0);//VSN
+
+
+Next_Image();
+Delay(10);
+Print("disp on GREEN");
+Delay(10);
+Get_PowerCurrent(3);//IOVCC
+Get_PowerCurrent(1);//VSP
+Get_PowerCurrent(0);//VSN
+
+Delay(1000);
+
+Next_Image();
+Delay(10);
+Print("disp on BLUE");
+Delay(10);
+Get_PowerCurrent(3);//IOVCC
+Get_PowerCurrent(1);//VSP
+Get_PowerCurrent(0);//VSN
+
+Delay(1000);
+
+Next_Image();
+Delay(10);
+Print("disp on WHITE");
+Delay(10);
+Get_PowerCurrent(3);//IOVCC
+Get_PowerCurrent(1);//VSP
+Get_PowerCurrent(0);//VSN
+
+Delay(1000);
+
+
+Next_Image();
+Delay(10);
+Print("disp on BLACK");
+Delay(10);
+Get_PowerCurrent(3);//IOVCC
+Get_PowerCurrent(1);//VSP
+Get_PowerCurrent(0);//VSN
+
+Delay(1000);
+
+Next_Image();
+Delay(10);
+Print("disp on gray");
+Delay(10);
+Get_PowerCurrent(3);//IOVCC
+Get_PowerCurrent(1);//VSP
+Get_PowerCurrent(0);//VSN
+
+Next_Image();
+Delay(10);
+Print("disp on  color  bar ");
+Delay(10);
+Get_PowerCurrent(3);//IOVCC
+Get_PowerCurrent(1);//VSP
+Get_PowerCurrent(0);//VSN
+
+Delay(1000);
+
+
+
+Next_Image();
+Delay(10);
+Print("disp on  gray level-H");
+Delay(10);
+Get_PowerCurrent(3);//IOVCC
+Get_PowerCurrent(1);//VSP
+Get_PowerCurrent(0);//VSN
+
+Delay(1000);
+
+
+
+Next_Image();
+Delay(10);
+Print("disp on  PIXEL LINE");
+Delay(10);
+Get_PowerCurrent(3);//IOVCC
+Get_PowerCurrent(1);//VSP
+Get_PowerCurrent(0);//VSN
+
+Delay(1000);
+
+Next_Image();
+Delay(10);
+Print("disp on 彩图");
+Delay(10);
+Get_PowerCurrent(3);//IOVCC
+Get_PowerCurrent(1);//VSP
+Get_PowerCurrent(0);//VSN
+
+SSD_SEND(0x10,0xFF,0x20); 
+SSD_SEND(0x01,0x7E,0x00);//
+SSD_SEND(0x10,0xFF,0x25); 
+SSD_SEND(0x01,0x75,0x00);//
+Delay(1000);
+Set_Frequency(1,17,800);
+Delay(100);
+Get_Frequency(17);//硬件，第一遍测不到
+//TP_OSC_no_tracking
+Print("slpin_TP_osc_no_tracking");
+SSD_SEND(0x10,0xFF,0x22); // cmd2 page2
+SSD_SEND(0x10,0xF9,0x10);
+SSD_SEND(0x10,0xDC,0x77); //[7:4]=FTE, [3:0]=FTE1
+SSD_SEND(0x10,0xE0,0x07); //[3:0]=PWM
+Delay(2000);
+Get_Frequency(17);//TP CLK
+Delay(1000);
+
+Delay(500);
+//DP_OSC_no_tracking
+SSD_SEND(0x10,0xFF,0x22); // cmd2 page2
+SSD_SEND(0x10,0xF9,0x00);
+SSD_SEND(0x10,0xDC,0x77); //[7:4]=FTE, [3:0]=FTE1
+SSD_SEND(0x10,0xE0,0x07); //[3:0]=PWM
+Delay(2000);
+Print("slpin_DP_osc_no_tracking");//DP CLK
+Get_Frequency(17);
+
